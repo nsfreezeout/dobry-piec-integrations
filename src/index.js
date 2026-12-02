@@ -2,7 +2,24 @@
 // Audio wysłane do bota → repository_dispatch "transcribe" → GitHub Actions.
 export default {
   async fetch(req, env) {
-    const { pathname } = new URL(req.url);
+    const url = new URL(req.url);
+    const { pathname } = url;
+
+    // Jednorazowa rejestracja webhooka: GET /setup?s=<TELEGRAM_WEBHOOK_SECRET>
+    if (pathname === "/setup" && req.method === "GET") {
+      if (!env.TELEGRAM_WEBHOOK_SECRET || url.searchParams.get("s") !== env.TELEGRAM_WEBHOOK_SECRET)
+        return new Response("forbidden", { status: 403 });
+      const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/setWebhook`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          url: `${url.origin}/telegram`,
+          secret_token: env.TELEGRAM_WEBHOOK_SECRET,
+          allowed_updates: ["message"],
+        }),
+      });
+      return new Response(await r.text(), { headers: { "content-type": "application/json" } });
+    }
     if (req.method !== "POST") return new Response("ok");
 
     if (pathname === "/telegram") {
@@ -11,6 +28,11 @@ export default {
       const msg = (await req.json()).message;
       if (!msg) return new Response("ok");
       const chatId = String(msg.chat.id);
+      // /id działa w każdym czacie — pokazuje tylko numer czatu (do konfiguracji).
+      if (msg.text?.trim().startsWith("/id")) {
+        await send(env, chatId, `chat_id: ${chatId}`);
+        return new Response("ok");
+      }
       if (!allowed(env).includes(chatId)) return new Response("ok");
 
       const file = audioOf(msg);
