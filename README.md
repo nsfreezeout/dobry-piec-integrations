@@ -16,6 +16,7 @@ GitHub (webhook)  ─┘          ▲
 - [ ] CRM: wybór systemu i API
 - [ ] ERP: API / webhooki
 - [ ] Pierwsze scenariusze
+- [ ] Zakupy u dostawców, asystent rozmów — zob. ROADMAP.md
 
 ## Sekrety
 Tylko przez `wrangler secret put` / `.dev.vars` (w `.gitignore`):
