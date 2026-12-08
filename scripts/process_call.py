@@ -122,6 +122,8 @@ def extract_card_cli(transcript, lang, duration):
         "--output-format", "json",
     ]
     env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+    # Token skopiowany z terminala bywa łamany na kilka linii — usuń wszystkie białe znaki.
+    env["CLAUDE_CODE_OAUTH_TOKEN"] = "".join(env["CLAUDE_CODE_OAUTH_TOKEN"].split())
     r = subprocess.run(cmd, input=card_user_message(transcript, lang, duration), capture_output=True,
                        text=True, timeout=600, env=env)
     try:
