@@ -85,8 +85,8 @@ y-=20
 c.setFillColor(INK); c.setFont('B',11.5); c.drawString(M,y,"Zakres prac i dostawy"); y-=10
 items=[tuple(x) for x in Q['zakres']][:7]
 SERWIS=bool(Q.get('serwis24'))  # paid add-on: grey cross until the client takes it
-items.append(("Pakiet Serwis 24","dojazd serwisanta w ramach pakietu") if SERWIS else
-             ("Serwis 24 – opcja dodatkowo płatna","dojazd serwisanta; warunki do uzgodnienia z doradcą"))
+items.append(("Pakiet Serwis 24H","dojazd serwisanta w ramach pakietu") if SERWIS else
+             ("Serwis 24H – opcja dodatkowo płatna","dojazd serwisanta; warunki do uzgodnienia z doradcą"))
 colw=(W-2*M-16)/2
 for i,(t,d) in enumerate(items):
     x=M+(i%2)*(colw+16); yy=y-18-(i//2)*33

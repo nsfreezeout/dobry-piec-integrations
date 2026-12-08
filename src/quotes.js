@@ -78,7 +78,7 @@ const TOOLS = [
       marka_gwarancji: S("Marka do gwarancji urządzeń, np. Junkers Bosch"),
       zakres: { type: "array", description: "Zakres prac: do 7 pozycji [tytuł, krótki opis]",
         items: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 2 }, maxItems: 7 },
-      serwis24: { type: "boolean", description: "true — klient bierze dodatkowo płatny pakiet Serwis 24 (cena już w brutto)" },
+      serwis24: { type: "boolean", description: "true — klient bierze dodatkowo płatny pakiet Serwis 24H (cena już w brutto)" },
       email: S("E-mail klienta (opcjonalnie, do późniejszej wysyłki)"),
       erp: S("Numer zamówienia w ERP, np. DP-0424 (opcjonalnie)"),
       kalkulacja: S("Rozbicie z narzędzia oblicz (wewnętrzne, nie trafia do PDF)") } },
