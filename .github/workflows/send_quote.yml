@@ -1,0 +1,53 @@
+name: send-quote
+
+on:
+  repository_dispatch:
+    types: [send_quote]
+  workflow_dispatch:
+    inputs:
+      file: { description: "PDF path in repo (quotes/...)", required: true }
+      to: { description: "Client e-mail (empty = Telegram only)", required: false }
+      nr: { description: "Quote number", required: true }
+      subject: { description: "Subject (optional)", required: false }
+
+permissions:
+  contents: write
+
+concurrency: send-quote
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests
+      - name: Send
+        env:
+          QUOTE_FILE: ${{ github.event.client_payload.file || inputs.file }}
+          QUOTE_TO: ${{ github.event.client_payload.to || inputs.to }}
+          QUOTE_NR: ${{ github.event.client_payload.nr || inputs.nr }}
+          QUOTE_SUBJECT: ${{ github.event.client_payload.subject || inputs.subject }}
+          QUOTE_BODY: ${{ github.event.client_payload.body }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM_NAME: Dobry Piec
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          OUTPUT_CHAT_ID: ${{ secrets.OUTPUT_CHAT_ID }}
+        run: python scripts/send_quote.py
+      - name: Remove PDF from repo
+        if: always()
+        env:
+          QUOTE_FILE: ${{ github.event.client_payload.file || inputs.file }}
+        run: |
+          case "$QUOTE_FILE" in quotes/*.pdf) ;; *) exit 0;; esac
+          [ -f "$QUOTE_FILE" ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q -- "$QUOTE_FILE"
+          git commit -qm "Remove sent quote"
+          git pull -q --rebase && git push -q
