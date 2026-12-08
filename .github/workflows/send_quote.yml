@@ -37,7 +37,7 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           SMTP_FROM_NAME: Dobry Piec
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          OUTPUT_CHAT_ID: ${{ secrets.OUTPUT_CHAT_ID }}
+          OUTPUT_CHAT_ID: ${{ secrets.QUOTES_CHAT_ID || secrets.OUTPUT_CHAT_ID }}
         run: python scripts/send_quote.py
       - name: Remove PDF from repo
         if: always()

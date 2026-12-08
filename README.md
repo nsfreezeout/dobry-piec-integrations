@@ -63,7 +63,7 @@ curl "https://api.telegram.org/bot$TOKEN/setWebhook?url=<worker>/telegram&secret
 
 ## Wysyłka wyceny (e-mail + Telegram)
 
-Workflow `send-quote`: PDF z `quotes/` idzie do klienta e-mailem (SMTP skrzynki sales@) z kopią BCC do tej skrzynki, a kopia PDF trafia do czatu Telegram (`OUTPUT_CHAT_ID`) z informacją o wyniku. Po wysyłce PDF jest usuwany z repozytorium.
+Workflow `send-quote`: PDF z `quotes/` idzie do klienta e-mailem (SMTP skrzynki sales@) z kopią BCC do tej skrzynki, a kopia PDF trafia do czatu Telegram „Wyceny” (`QUOTES_CHAT_ID`, zapasowo `OUTPUT_CHAT_ID`) z informacją o wyniku. Po wysyłce PDF jest usuwany z repozytorium.
 
 Sekrety GitHub: `SMTP_HOST`, `SMTP_PORT` (465 lub 587), `SMTP_USER`, `SMTP_PASSWORD` (+ istniejące `TELEGRAM_BOT_TOKEN`, `OUTPUT_CHAT_ID`).
 
