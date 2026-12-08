@@ -32,7 +32,7 @@ c.drawImage(LOGO,M,H-86,width=32,height=46,mask='auto')
 c.setFillColor(INK); c.setFont('B',20); c.drawString(M+42,H-63,"Dobry Piec")
 c.setFillColor(GREEN); c.setFont('B',7); c.drawString(M+43,H-77,"MONTAŻ · WYMIANA · SERWIS")
 c.setFillColor(GRAY); c.setFont('R',7.5)
-for i,t in enumerate(["tel. +48 886 316 022","sales@dobry-piec.pl","dobry-piec.pl"]):
+for i,t in enumerate(["tel. +48 784 637 595","sales@dobry-piec.pl","dobry-piec.pl"]):
     c.drawRightString(W-M,H-52-i*11,t)
 c.setStrokeColor(GREEN); c.setLineWidth(2); c.line(M,H-100,W-M,H-100)
 # title band
@@ -130,7 +130,7 @@ def qr(data,x,y,size):
     d=Drawing(size,size,transform=[size/bw,0,0,size/bh,0,0]); d.add(w); renderPDF.draw(d,c,x,y)
 ZAL=round(BRUTTO*0.3,2); RESZTA=round(BRUTTO-ZAL,2)
 IBAN="PL16109016940000000167794160"
-sms="SMSTO:+48886316022:Jestem gotowy do podpisania umowy. Wycena nr "+NR+", "+(Q["ulica"]+", " if Q.get("ulica") else "")+Q["miejscowosc"]+"."
+sms="SMSTO:+48784637595:Jestem gotowy do podpisania umowy. Wycena nr "+NR+", "+(Q["ulica"]+", " if Q.get("ulica") else "")+Q["miejscowosc"]+"."
 zbp="|PL|"+IBAN[2:]+"|"+f"{int(round(ZAL*100)):06d}"+"|Double Yellow|Zaliczka Wycena "+NR+"|||"
 sy=ty-112; sh=96
 c.setFillColor(INK); c.setFont('B',11.5); c.drawString(M,sy,"Szybki start – zeskanuj telefonem"); sy-=8
@@ -157,7 +157,7 @@ c.drawString(M,sy-sh-14,f"Pozostałe 70% ({zl(RESZTA)}) płatne po odbiorze prac
 # footer
 c.setFillColor(NAVY); c.rect(0,0,W,46,stroke=0,fill=1)
 c.setFillColor(GREEN); c.rect(0,46,W,2,stroke=0,fill=1)
-c.setFillColor(white); c.setFont('B',8); c.drawCentredString(W/2,28,"Dobry Piec  ·  tel. +48 886 316 022  ·  sales@dobry-piec.pl  ·  dobry-piec.pl")
+c.setFillColor(white); c.setFont('B',8); c.drawCentredString(W/2,28,"Dobry Piec  ·  tel. +48 784 637 595  ·  sales@dobry-piec.pl  ·  dobry-piec.pl")
 c.setFillColor(HexColor('#9fb0c0')); c.setFont('R',6)
 c.drawCentredString(W/2,15,'Double Yellow Sp. z o.o., działająca pod marką handlową "Dobry Piec" | NIP 8943130542 | ul. Stanisławowska 47, 54-611 Wrocław')
 c.showPage(); c.save()

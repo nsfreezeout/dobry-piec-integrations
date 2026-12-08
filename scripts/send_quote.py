@@ -26,7 +26,7 @@ Jak przebiega realizacja:
 4. Montaż i uruchomienie – demontaż starego kotła, montaż, regulacja i instruktaż.
 5. Odbiór – po odbiorze prac płatność pozostałych 70%.
 
-W razie pytań jesteśmy do dyspozycji: tel. +48 886 316 022.
+W razie pytań jesteśmy do dyspozycji: tel. +48 784 637 595.
 
 Pozdrawiamy,
 Zespół Dobry Piec
