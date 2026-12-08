@@ -9,12 +9,13 @@
 const VERSION = "1.0.0";
 const PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const TZ = "Europe/Warsaw";
-const FIRST_NR = 397; // 396 was the last quote made by hand
-const VAT = 0.08;
+const FIRST_NR = 397; // lowest number the assistant has ever been able to use
+const MANUAL_MAX = 454; // numbers up to this one are taken by quotes made by hand
+const VAT_RATES = [8, 23]; // percent; the first one is the default
 const MARGIN_DIV = 0.7;
 
 // Netto prices. The owner's rule (08.12.2026):
-// brutto = (montaż + sprzedawca + materiały + kocioł (cena Onninen) + komin + dodatki) / 0.7, VAT 8%.
+// brutto = (montaż + sprzedawca + materiały + kocioł (cena Onninen) + komin + dodatki) / 0.7, VAT 8% lub 23%.
 const DEFAULT_PRICES = {
   montaz: {
     otwarta: 1000,
@@ -41,7 +42,7 @@ const DEFAULT_PRICES = {
 const INSTRUCTIONS = `Wyceny Dobry Piec (montaż i wymiana kotłów gazowych). Rozmawiaj po rosyjsku, wyceny są po polsku.
 Kolejność: 1) oblicz (cennik + formuła właściciela), 2) utworz_wycene — PDF trafia do czatu Telegram „Wyceny”, 3) wyslij_wycene — dopiero po wyraźnym „да/tak”.
 Przed wyslij_wycene ZAWSZE przeczytaj na głos numer wyceny, kwotę brutto i adres e-mail litera po literze i czekaj na „да”. Bez tego nie wysyłaj.
-Klientowi pokazujemy tylko jedną cenę (brutto, VAT 8%) — rozbicie kosztów jest tylko dla właściciela.
+Klientowi pokazujemy tylko jedną cenę (brutto, VAT 8% domyślnie, 23% na życzenie właściciela) — rozbicie kosztów jest tylko dla właściciela.
 Pakiety nazywają się „Dobry <Marka>” (np. Dobry Junkers). Jeśli ceny kotła lub komina nie ma w cenniku, zapytaj o cenę netto Onninen. Zmiana cennika (zmien_cene) — tylko po „да”.
 Dane klienta (e-mail, telefon) możesz wziąć z ERP (konektor DY_ERP), jeśli jest dostępny; inaczej zapytaj.`;
 
@@ -51,7 +52,7 @@ const N = (description) => ({ type: "number", description });
 const TOOLS = [
   { name: "cennik", description: "Aktualny cennik netto: montaż wg typu komory, sprzedawca, materiały, kotły (cena Onninen), kominy.",
     inputSchema: { type: "object", properties: {} }, annotations: { readOnlyHint: true } },
-  { name: "oblicz", description: "Policz cenę wg formuły: (montaż + sprzedawca + materiały + kocioł + komin + dodatki) / 0.7, VAT 8%. Zwraca rozbicie (tylko dla właściciela) i brutto.",
+  { name: "oblicz", description: "Policz cenę wg formuły: (montaż + sprzedawca + materiały + kocioł + komin + dodatki) / 0.7 = brutto; vat 8 (domyślnie) lub 23. Zwraca rozbicie (tylko dla właściciela) i brutto.",
     inputSchema: { type: "object", required: ["montaz"], properties: {
       montaz: S("Typ montażu: otwarta | zamknieta | zamknieta_podl_kom_podl_zas | zamknieta_mont_kom_podl_zas | zamknieta_podl_kom_mont_zas | zamknieta_mont_kom_mont_zas"),
       kociol: S("Nazwa kotła z cennika (albo podaj kociol_cena)"),
@@ -59,9 +60,10 @@ const TOOLS = [
       komin: S("Nazwa komina z cennika (pomiń, jeśli komin zostaje)"),
       komin_cena: N("Cena netto komina, jeśli nie ma w cenniku"),
       dodatki: N("Inne koszty netto (opcjonalnie)"),
-      bez_sprzedawcy: { type: "boolean", description: "true — bez 1200 dla sprzedawcy" } } },
+      bez_sprzedawcy: { type: "boolean", description: "true — bez 1200 dla sprzedawcy" },
+      vat: N("Stawka VAT: 8 (domyślnie) lub 23") } },
     annotations: { readOnlyHint: true } },
-  { name: "utworz_wycene", description: "Utwórz wycenę (kolejny numer), wygeneruj PDF i wyślij go do czatu Telegram „Wyceny” do sprawdzenia. Klient NIC nie dostaje. Wszystkie teksty po polsku.",
+  { name: "utworz_wycene", description: "Utwórz wycenę (kolejny numer albo podany nr), wygeneruj PDF i wyślij go do czatu Telegram „Wyceny” do sprawdzenia. Klient NIC nie dostaje. Wszystkie teksty po polsku.",
     inputSchema: { type: "object", required: ["miejscowosc", "pakiet", "tytul", "opis", "brutto", "zakres"], properties: {
       miejscowosc: S("Miejscowość, np. Milanówek"),
       ulica: S("Ulica i numer, np. ul. Kościuszki 5 (opcjonalnie)"),
@@ -71,6 +73,8 @@ const TOOLS = [
       tytul: S("Tytuł pozycji, np. Wymiana kotła na kondensacyjny dwufunkcyjny (max ~45 znaków)"),
       opis: S("Linia pod tytułem, zaczyna się od nazwy pakietu, np. Pakiet Dobry Junkers: Cerapur GC2200W 20/25C + nowy system spalinowy Ø80/125"),
       brutto: N("Cena brutto z obliczenia lub podana przez właściciela"),
+      vat: N("Stawka VAT: 8 (domyślnie) lub 23"),
+      nr: S("Własny numer wyceny (opcjonalnie), wyższy niż 454 i niezajęty"),
       marka_gwarancji: S("Marka do gwarancji urządzeń, np. Junkers Bosch"),
       zakres: { type: "array", description: "Zakres prac: do 8 pozycji [tytuł, krótki opis]",
         items: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 2 }, maxItems: 8 },
@@ -105,7 +109,7 @@ export async function mcp(req, env, parts) {
   if (!env.MCP_SECRET || !same(decodeURIComponent(parts[1] || ""), env.MCP_SECRET)) return text("Not found", 404);
   if (parts[2] === "check" && req.method === "GET") {
     const nr = await env.CARDS.get("quote_seq");
-    return text(`OK: Dobry Piec Wyceny ${VERSION}. Ostatni numer: ${nr || FIRST_NR - 1}. KV: ${env.CARDS ? "ok" : "brak"}.`);
+    return text(`OK: Dobry Piec Wyceny ${VERSION}. Ostatni numer: ${Math.max(Number(nr) || 0, MANUAL_MAX)}. KV: ${env.CARDS ? "ok" : "brak"}.`);
   }
   if (parts.length !== 2) return text("Not found", 404);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors() });
@@ -213,7 +217,7 @@ async function cennik(env) {
   for (const [k, v] of Object.entries(p.kotly)) lines.push(`  ${k}: ${zl(v)}${p.zrodla?.[k] ? ` (${p.zrodla[k]})` : ""}`);
   lines.push("Kominy netto:");
   for (const [k, v] of Object.entries(p.kominy)) lines.push(`  ${k}: ${zl(v)}${p.zrodla?.[k] ? ` (${p.zrodla[k]})` : ""}`);
-  lines.push(`Formuła: suma / ${MARGIN_DIV}, VAT ${VAT * 100}%.`);
+  lines.push(`Formuła: suma / ${MARGIN_DIV}, VAT ${VAT_RATES.join(" lub ")}%.`);
   return lines.join("\n");
 }
 
@@ -239,9 +243,10 @@ async function oblicz(env, a) {
   if (a.dodatki) rows.push(["Dodatki", Number(a.dodatki)]);
   const sum = r2(rows.reduce((s, [, v]) => s + v, 0));
   const brutto = r2(sum / MARGIN_DIV);
-  const netto = r2(brutto / (1 + VAT));
+  const vat = checkVat(a.vat);
+  const netto = r2(brutto / (1 + vat / 100));
   const t = rows.map(([k, v]) => `${k}: ${zl(v)}`).join("\n") +
-    `\nSuma kosztów netto: ${zl(sum)}\nCENA BRUTTO: ${zl(brutto)} (netto ${zl(netto)} + VAT 8% ${zl(r2(brutto - netto))})` +
+    `\nSuma kosztów netto: ${zl(sum)}\nCENA BRUTTO: ${zl(brutto)} (netto ${zl(netto)} + VAT ${vat}% ${zl(r2(brutto - netto))})` +
     `\nZaliczka 30%: ${zl(r2(brutto * 0.3))}`;
   return { brutto, text: t };
 }
@@ -252,7 +257,15 @@ function today() {
   return `${o.day}.${o.month}.${o.year}`;
 }
 
+function checkVat(v) {
+  if (v === undefined || v === null || v === "") return VAT_RATES[0];
+  const n = Number(v);
+  if (!VAT_RATES.includes(n)) throw new Error(`VAT: dozwolone ${VAT_RATES.join(" lub ")}`);
+  return n;
+}
+
 function validate(q) {
+  q.vat = checkVat(q.vat);
   for (const f of ["miejscowosc", "pakiet", "tytul", "opis"]) if (!q[f] || !String(q[f]).trim()) throw new Error(`brak pola ${f}`);
   if (!(Number(q.brutto) > 0)) throw new Error("brutto musi być > 0");
   if (!Array.isArray(q.zakres) || !q.zakres.length) throw new Error("zakres: podaj 1–8 pozycji [tytuł, opis]");
@@ -268,10 +281,20 @@ function checkEmail(e) {
 }
 
 async function nextNr(env) {
-  const cur = Number(await env.CARDS.get("quote_seq")) || FIRST_NR - 1;
+  const cur = Math.max(Number(await env.CARDS.get("quote_seq")) || 0, MANUAL_MAX);
   const nr = cur + 1;
   await env.CARDS.put("quote_seq", String(nr));
   return String(nr);
+}
+
+async function takeNr(env, wanted) {
+  const s = String(wanted).trim();
+  if (!/^\d{1,6}$/.test(s) || Number(s) <= MANUAL_MAX) throw new Error(`nr: podaj liczbę większą niż ${MANUAL_MAX}`);
+  const nr = String(Number(s));
+  if (await env.CARDS.get(`quote:${nr}`)) throw new Error(`wycena ${nr} już istnieje`);
+  const cur = Number(await env.CARDS.get("quote_seq")) || 0;
+  await env.CARDS.put("quote_seq", String(Math.max(cur, Number(nr))));
+  return nr;
 }
 
 async function dispatch(env, nr, mode) {
@@ -285,14 +308,14 @@ async function dispatch(env, nr, mode) {
 }
 
 const FIELDS = ["miejscowosc", "ulica", "obiekt", "obecny_kociol", "pakiet", "tytul", "opis", "brutto",
-  "marka_gwarancji", "zakres", "email", "erp", "kalkulacja"];
+  "marka_gwarancji", "zakres", "email", "erp", "kalkulacja", "vat"];
 
 async function utworz(env, a) {
   const q = {};
   for (const f of FIELDS) if (a[f] !== undefined && a[f] !== "") q[f] = a[f];
   q.brutto = r2(Number(q.brutto));
   validate(q);
-  q.nr = await nextNr(env);
+  q.nr = a.nr ? await takeNr(env, a.nr) : await nextNr(env);
   q.data = today();
   q.status = "szkic";
   q.created_at = new Date().toISOString();
@@ -332,10 +355,10 @@ async function wyslij(env, a) {
 
 async function lista(env, n) {
   const k = Math.min(30, Math.max(1, parseInt(n, 10) || 10));
-  const last = Number(await env.CARDS.get("quote_seq")) || FIRST_NR - 1;
-  const nrs = [];
-  for (let i = last; i >= FIRST_NR && nrs.length < k; i--) nrs.push(String(i));
-  if (!nrs.length) return "Brak wycen utworzonych przez asystenta (ostatnia ręczna: 396).";
+  const { keys } = await env.CARDS.list({ prefix: "quote:" });
+  const nrs = keys.map((x) => x.name.slice(6)).filter((x) => Number(x) >= FIRST_NR)
+    .sort((a, b) => b - a).slice(0, k);
+  if (!nrs.length) return `Brak wycen utworzonych przez asystenta (ostatnia ręczna: ${MANUAL_MAX}).`;
   const qs = (await Promise.all(nrs.map((x) => env.CARDS.get(`quote:${x}`, "json")))).filter(Boolean);
   return qs.map((q) => `${q.nr} · ${q.data} · ${q.miejscowosc}${q.ulica ? `, ${q.ulica}` : ""} · ${zl(q.brutto)} · ${q.status}${q.email ? ` · ${q.email}` : ""}${q.erp ? ` · ${q.erp}` : ""}`).join("\n");
 }

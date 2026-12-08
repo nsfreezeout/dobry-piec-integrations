@@ -23,7 +23,7 @@ def wrap(t,font,size,width):
 Q=json.load(open(sys.argv[1], encoding='utf-8'))
 path=sys.argv[2]
 LOGO=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','logo.png')
-BRUTTO=round(float(Q['brutto']),2); NETTO=round(BRUTTO/1.08,2); VAT=round(BRUTTO-NETTO,2)
+BRUTTO=round(float(Q['brutto']),2); RATE=int(Q.get('vat') or 8); NETTO=round(BRUTTO/(1+RATE/100),2); VAT=round(BRUTTO-NETTO,2)
 NR=str(Q['nr']); DATA=Q['data']
 c=canvas.Canvas(path,pagesize=A4); c.setTitle(f"Wycena nr {NR} – Dobry Piec"); c.setAuthor("Dobry Piec")
 M=40
@@ -96,7 +96,7 @@ y=y-18-4*33+8
 # totals + conditions side by side
 tw=200; tx=W-M-tw; ty=y-6
 c.setFillColor(LIGHT); c.roundRect(tx,ty-108,tw,108,5,stroke=0,fill=1)
-c.setFillColor(GRAY); c.setFont('R',8.5); c.drawString(tx+14,ty-22,"Razem netto"); c.drawString(tx+14,ty-40,"VAT 8%")
+c.setFillColor(GRAY); c.setFont('R',8.5); c.drawString(tx+14,ty-22,"Razem netto"); c.drawString(tx+14,ty-40,f"VAT {RATE}%")
 c.setFillColor(INK); c.setFont('B',9); c.drawRightString(tx+tw-14,ty-22,zl(NETTO)); c.drawRightString(tx+tw-14,ty-40,zl(VAT))
 c.setFillColor(GREEN); c.roundRect(tx+8,ty-100,tw-16,46,4,stroke=0,fill=1)
 c.setFillColor(white); c.setFont('B',7.5); c.drawString(tx+18,ty-68,"RAZEM BRUTTO")
@@ -106,7 +106,7 @@ cx=M; c.setFillColor(INK); c.setFont('B',11.5); c.drawString(cx,ty-12,"Warunki")
 conds=["Rozliczenie: faktura / gotówka / przelew; zaliczka 30%, reszta po odbiorze.",
  "Gwarancja: montaż 2 lata, urządzenia wg warunków "+Q.get("marka_gwarancji","producenta")+".",
  "Termin: do 21 dni; ekspres 48 h – do uzgodnienia z doradcą.",
- "Cena zawiera opisany zakres oraz VAT 8% (budynek mieszkalny)."]
+ f"Cena zawiera opisany zakres oraz VAT {RATE}%"+(" (budynek mieszkalny)." if RATE==8 else ".")]
 yy=ty-30; maxw=tx-cx-24
 for t in conds:
     ls=wrap(t,'R',8,maxw-10)
