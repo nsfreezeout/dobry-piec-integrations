@@ -76,8 +76,9 @@ const TOOLS = [
       vat: N("Stawka VAT: 8 (domyślnie) lub 23"),
       nr: S("Własny numer wyceny (opcjonalnie), wyższy niż 454 i niezajęty"),
       marka_gwarancji: S("Marka do gwarancji urządzeń, np. Junkers Bosch"),
-      zakres: { type: "array", description: "Zakres prac: do 8 pozycji [tytuł, krótki opis]",
-        items: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 2 }, maxItems: 8 },
+      zakres: { type: "array", description: "Zakres prac: do 7 pozycji [tytuł, krótki opis]",
+        items: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 2 }, maxItems: 7 },
+      serwis24: { type: "boolean", description: "true — klient bierze dodatkowo płatny pakiet Serwis 24H (cena już w brutto)" },
       email: S("E-mail klienta (opcjonalnie, do późniejszej wysyłki)"),
       erp: S("Numer zamówienia w ERP, np. DP-0424 (opcjonalnie)"),
       kalkulacja: S("Rozbicie z narzędzia oblicz (wewnętrzne, nie trafia do PDF)") } },
@@ -268,8 +269,8 @@ function validate(q) {
   q.vat = checkVat(q.vat);
   for (const f of ["miejscowosc", "pakiet", "tytul", "opis"]) if (!q[f] || !String(q[f]).trim()) throw new Error(`brak pola ${f}`);
   if (!(Number(q.brutto) > 0)) throw new Error("brutto musi być > 0");
-  if (!Array.isArray(q.zakres) || !q.zakres.length) throw new Error("zakres: podaj 1–8 pozycji [tytuł, opis]");
-  q.zakres = q.zakres.slice(0, 8).map((x) => [String(x[0] || ""), String(x[1] || "")]);
+  if (!Array.isArray(q.zakres) || !q.zakres.length) throw new Error("zakres: podaj 1–7 pozycji [tytuł, opis]");
+  q.zakres = q.zakres.slice(0, 7).map((x) => [String(x[0] || ""), String(x[1] || "")]);
   if (!/^Dobry\s/.test(q.pakiet)) q.pakiet = `Dobry ${q.pakiet}`;
   if (q.email) q.email = checkEmail(q.email);
 }
@@ -308,7 +309,7 @@ async function dispatch(env, nr, mode) {
 }
 
 const FIELDS = ["miejscowosc", "ulica", "obiekt", "obecny_kociol", "pakiet", "tytul", "opis", "brutto",
-  "marka_gwarancji", "zakres", "email", "erp", "kalkulacja", "vat"];
+  "marka_gwarancji", "zakres", "email", "erp", "kalkulacja", "vat", "serwis24"];
 
 async function utworz(env, a) {
   const q = {};

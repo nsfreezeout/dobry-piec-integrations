@@ -83,12 +83,19 @@ y-=38; c.setStrokeColor(LINE); c.setLineWidth(0.8); c.line(M,y,W-M,y)
 # scope
 y-=20
 c.setFillColor(INK); c.setFont('B',11.5); c.drawString(M,y,"Zakres prac i dostawy"); y-=10
-items=[tuple(x) for x in Q['zakres']][:8]
+items=[tuple(x) for x in Q['zakres']][:7]
+SERWIS=bool(Q.get('serwis24'))  # paid add-on: grey cross until the client takes it
+items.append(("Pakiet Serwis 24H","dojazd serwisanta w ramach pakietu") if SERWIS else
+             ("Serwis 24H – opcja dodatkowo płatna","dojazd serwisanta; warunki do uzgodnienia z doradcą"))
 colw=(W-2*M-16)/2
 for i,(t,d) in enumerate(items):
     x=M+(i%2)*(colw+16); yy=y-18-(i//2)*33
-    c.setFillColor(GREEN); c.circle(x+7,yy+3,6.5,stroke=0,fill=1)
-    c.setStrokeColor(white); c.setLineWidth(1.4); p=c.beginPath(); p.moveTo(x+4,yy+3.2); p.lineTo(x+6.3,yy+0.8); p.lineTo(x+10.2,yy+5.8); c.drawPath(p,stroke=1,fill=0)
+    off=i==len(items)-1 and not SERWIS
+    c.setFillColor(GRAY if off else GREEN); c.circle(x+7,yy+3,6.5,stroke=0,fill=1)
+    c.setStrokeColor(white); c.setLineWidth(1.4); p=c.beginPath()
+    if off: p.moveTo(x+4.5,yy+0.5); p.lineTo(x+9.5,yy+5.5); p.moveTo(x+4.5,yy+5.5); p.lineTo(x+9.5,yy+0.5)
+    else: p.moveTo(x+4,yy+3.2); p.lineTo(x+6.3,yy+0.8); p.lineTo(x+10.2,yy+5.8)
+    c.drawPath(p,stroke=1,fill=0)
     c.setFillColor(INK); c.setFont('B',8.5); c.drawString(x+20,yy,t)
     c.setFillColor(GRAY); c.setFont('R',7.5)
     for j,l in enumerate(wrap(d,'R',7.5,colw-22)): c.drawString(x+20,yy-11-j*9.5,l)
