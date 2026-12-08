@@ -27,6 +27,7 @@ else {
     }
     const btn = document.createElement("button"); btn.className = "fill"; btn.textContent = "Wypełnij kartę na tej stronie";
     btn.onclick = async () => {
+      btn.disabled = true;
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       const r = await chrome.runtime.sendMessage({ type: "fill", card: c, tabId: tab.id });
       btn.textContent = r?.error ? `Błąd: ${r.error}` : `Wpisano: ${Object.values(r.result).filter((x) => x === "ok").length} pól — sprawdź i zapisz`;

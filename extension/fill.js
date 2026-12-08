@@ -85,6 +85,8 @@ function dpFill(card, selectors, mode) {
     if (mode === "fill") {
       const cur = el.isContentEditable ? el.textContent : el.value;
       // Notatka: dopisz pod istniejącą treścią; inne pola: nie nadpisuj niepustych.
+      // Notatka już wpisana (ponowne kliknięcie / druga podpowiedź) — nie dubluj.
+      if (key === "notatka" && cur?.includes(v)) { result[key] = "ok"; continue; }
       if (key === "notatka" && cur?.trim()) setVal(el, cur.trim() + "\n\n" + v);
       else if (cur?.trim() && cur.trim() !== v) { result[key] = "kept"; el.style.outline = "2px solid #e8a800"; continue; }
       else setVal(el, v);

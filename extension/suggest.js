@@ -27,6 +27,7 @@
   $(".x").onclick = () => box.remove();
   $(".no").onclick = async () => { await chrome.runtime.sendMessage({ type: "dismiss", key: c.key }); box.remove(); };
   $(".ok").onclick = async () => {
+    $(".ok").disabled = true;
     const r = await chrome.runtime.sendMessage({ type: "fill", card: c });
     if (r?.error) { $(".r").textContent = r.error; return; }
     const names = { klient: "Klient", telefon: "Telefon", email: "E-mail", adres: "Adres", cena: "Cena", data_czas: "Data i czas", notatka: "Notatka" };
