@@ -1,9 +1,11 @@
-// Router: /telegram — bot; /erp, /crm, /github — webhooki źródeł.
-// Audio wysłane do bota → repository_dispatch "transcribe" → GitHub Actions.
+// Router: /telegram — bot; /cards — karty rozmów dla wtyczki; /erp, /crm, /github — webhooki źródeł.
+// Audio wysłane do bota → repository_dispatch "transcribe" → GitHub Actions → POST /cards.
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const { pathname } = url;
+
+    if (pathname === "/cards" || pathname.startsWith("/cards/")) return cards(req, env, pathname);
 
     // Jednorazowa rejestracja webhooka: GET /setup?s=<TELEGRAM_WEBHOOK_SECRET>
     if (pathname === "/setup" && req.method === "GET") {
@@ -101,4 +103,50 @@ async function send(env, chatId, text, replyTo) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ chat_id: chatId, text, ...(replyTo ? { reply_parameters: { message_id: replyTo } } : {}) }),
   });
+}
+
+// ---- Karty rozmów (KV "CARDS", TTL) ----
+// POST /cards  (x-cards-secret: CARDS_PUSH_SECRET) — zapis z GitHub Actions.
+// GET  /cards  (Authorization: Bearer CARDS_READ_KEY) — ostatnie karty dla wtyczki.
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, OPTIONS",
+  "access-control-allow-headers": "authorization",
+};
+const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", ...CORS } });
+
+async function cards(req, env, pathname) {
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  if (!env.CARDS) return json({ error: "KV CARDS not bound" }, 500);
+
+  if (req.method === "POST" && pathname === "/cards") {
+    if (!env.CARDS_PUSH_SECRET || !same(req.headers.get("x-cards-secret"), env.CARDS_PUSH_SECRET))
+      return json({ error: "forbidden" }, 403);
+    const card = await req.json();
+    if (!card || typeof card.fields !== "object") return json({ error: "bad card" }, 400);
+    const now = Date.now();
+    // Odwrócony znacznik czasu → list() zwraca najnowsze najpierw.
+    const key = `card:${String(9e12 - now).padStart(13, "0")}:${String(card.id || now).replace(/[^\w-]/g, "")}`;
+    const ttl = 86400 * Number(env.CARDS_TTL_DAYS || 14);
+    await env.CARDS.put(key, JSON.stringify({ ...card, key, received: now }), { expirationTtl: ttl });
+    return json({ ok: true, key });
+  }
+
+  if (req.method === "GET") {
+    const auth = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!env.CARDS_READ_KEY || !same(auth, env.CARDS_READ_KEY)) return json({ error: "forbidden" }, 403);
+    const limit = Math.min(Number(new URL(req.url).searchParams.get("limit") || 20), 50);
+    const { keys } = await env.CARDS.list({ prefix: "card:", limit });
+    const items = (await Promise.all(keys.map((k) => env.CARDS.get(k.name, "json")))).filter(Boolean);
+    return json({ cards: items });
+  }
+  return json({ error: "method not allowed" }, 405);
+}
+
+function same(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
 }

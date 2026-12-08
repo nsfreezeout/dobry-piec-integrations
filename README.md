@@ -13,27 +13,40 @@ GitHub (webhook)  ─┘          ▲
 
 ## Status
 - [x] Repozytorium, szkielet Workera, webhook Telegrama
-- [ ] CRM: wybór systemu i API
-- [ ] ERP: API / webhooki
-- [x] Scenariusz 1: nagranie → transkrypcja → podsumowanie (kod, nieprzetestowany)
-- [ ] Zadanie w ERP automatycznie — wymaga API ERP
+- [x] Scenariusz 1: nagranie (PL) → transkrypcja → karta klienta w czacie + wtyczka przeglądarki (kod, nieprzetestowany na żywo)
+- [ ] Deploy Workera (token Cloudflare bez dostępu do konta)
+- [ ] CRM / ERP: API, zadania automatycznie
 - [ ] Zakupy u dostawców, asystent rozmów — zob. ROADMAP.md
 
-## Scenariusz 1: nagranie rozmowy → podsumowanie dla ERP
-1. Pobierz nagranie z CRM, wyślij plik audio botowi (≤ 20 MB — limit Telegram Bot API).
-2. Worker → `repository_dispatch: transcribe` → `.github/workflows/transcribe.yml`.
-3. `scripts/process_call.py`: pobranie pliku → faster-whisper (CPU) → Claude z promptem `prompts/call_summary.md`.
-4. Podsumowanie + transkrypcja (.txt) → czat `OUTPUT_CHAT_ID`; potwierdzenie → czat źródłowy.
+## Scenariusz 1: rozmowa → komentarz operatora → karta w ERP
+```
+nagranie z CRM ─► bot Telegram ─► Worker ─► GitHub Actions
+   faster-whisper (pl, large-v3-turbo) ─► Claude: karta JSON (prompts/call_card.md)
+      ├─► czat OUTPUT_CHAT_ID: nagłówek + 7 wiadomości (Klient, Telefon, E-mail, Adres, Cena, Data i czas, Notatka) + transkrypcja .txt
+      └─► Worker POST /cards (KV, TTL 14 dni) ─► wtyczka w przeglądarce ─► „Wypełnij kartę” w ERP/CRM
+```
+1. Wyślij plik audio botowi (≤ 20 MB — limit Telegram Bot API).
+2. Po 5–15 min: karta w czacie (wartości w `code` — dotknięcie kopiuje) i w wtyczce (liczba nowych kart na ikonie).
+3. Otwórz kartę klienta w ERP/CRM → okienko „Nowa rozmowa… Wypełnij kartę” (lub ikona wtyczki → karta → „Wypełnij”).
+   Wtyczka rozpoznaje pola po etykietach/nazwach (PL/EN/RU), nie nadpisuje wypełnionych pól (żółta ramka), Notatkę dopisuje.
+   Zapis karty w ERP — zawsze ręcznie, po sprawdzeniu.
 
-Prompt edytuje się w `prompts/call_summary.md` (bez zmian kodu).
+Prompt: `prompts/call_card.md` (język Notatki: zmienna `CARD_LANGUAGE`, domyślnie `polski`).
 
-### Sekrety GitHub (Settings → Secrets and variables → Actions)
-Secrets: `TELEGRAM_BOT_TOKEN`, `ANTHROPIC_API_KEY`, `OUTPUT_CHAT_ID`, `ALLOWED_CHAT_IDS`.
-Variables (opcjonalnie): `WHISPER_MODEL` (domyślnie `medium`), `WHISPER_LANGUAGE` (puste = auto, np. `pl`), `CLAUDE_MODEL`.
+### GitHub (Settings → Secrets and variables → Actions)
+Secrets: `TELEGRAM_BOT_TOKEN`, `ANTHROPIC_API_KEY`, `OUTPUT_CHAT_ID`, `ALLOWED_CHAT_IDS`, `CARDS_PUSH_SECRET`.
+Variables: `CARDS_URL` (adres Workera); opcjonalnie `WHISPER_MODEL` (domyślnie `large-v3-turbo`), `WHISPER_LANGUAGE` (domyślnie `pl`), `CARD_LANGUAGE`, `CLAUDE_MODEL`.
 
-### Sekrety Workera
-`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `ALLOWED_CHAT_IDS`, `GITHUB_DISPATCH_TOKEN`
-(fine-grained PAT tylko do tego repo, uprawnienie Contents: read and write).
+### Worker
+Secrets (`npx wrangler secret put …`): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `ALLOWED_CHAT_IDS`,
+`GITHUB_DISPATCH_TOKEN` (fine-grained PAT tylko do tego repo, Contents: read and write),
+`CARDS_PUSH_SECRET` (ten sam co w GitHub), `CARDS_READ_KEY` (klucz dla wtyczki).
+KV: `npx wrangler kv namespace create CARDS` → id do `wrangler.toml`. Opcjonalnie var `CARDS_TTL_DAYS` (14).
+
+### Wtyczka (Chrome / Edge)
+`chrome://extensions` → Tryb dewelopera → „Załaduj rozpakowane” → folder `extension/`.
+Ustawienia wtyczki: adres Workera, `CARDS_READ_KEY`, adresy ERP/CRM (dla automatycznej podpowiedzi);
+gdy pole nie jest rozpoznane — selektor CSS w „Selektory pól”.
 
 ## Sekrety
 Tylko przez `wrangler secret put` / `.dev.vars` (w `.gitignore`):

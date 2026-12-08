@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Dobry Piec – karta z rozmowy",
+  "version": "1.0.0",
+  "description": "Podpowiada wypełnienie karty klienta w ERP/CRM danymi z transkrypcji rozmowy.",
+  "permissions": ["storage", "scripting", "activeTab", "alarms"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "Karta z rozmowy" },
+  "options_page": "options.html"
+}

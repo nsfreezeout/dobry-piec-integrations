@@ -1,0 +1,18 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Ustawienia – karta z rozmowy</title><style>
+body{font:14px/1.5 system-ui,sans-serif;color:#1f2933;max-width:640px;margin:24px auto;padding:0 16px}
+h1{font-size:20px;border-bottom:3px solid #17c964;padding-bottom:6px}
+label{display:block;font-weight:600;margin-top:14px}small{color:#6b7480;font-weight:400;display:block}
+input[type=text],input[type=password],textarea{width:100%;box-sizing:border-box;padding:7px;border:1px solid #dde2e7;border-radius:6px;font:inherit}
+textarea{min-height:70px;font-family:monospace;font-size:12px}
+button{margin-top:18px;background:#17c964;color:#fff;border:0;border-radius:6px;padding:9px 18px;font-weight:700;cursor:pointer}
+#st{margin-left:10px;color:#6b7480}
+</style></head><body>
+<h1>📞 Karta z rozmowy – ustawienia</h1>
+<label>Adres Workera<small>np. https://dobry-piec-integrations.&lt;konto&gt;.workers.dev</small><input id="workerUrl" type="text"></label>
+<label>Klucz odczytu (CARDS_READ_KEY)<input id="readKey" type="password"></label>
+<label>Adresy ERP / CRM (po jednym w linii)<small>Na tych stronach wtyczka sama zaproponuje wypełnienie karty. Np. https://erp.firma.pl</small><textarea id="erpOrigins"></textarea></label>
+<label><input id="autoSuggest" type="checkbox"> Proponuj wypełnienie automatycznie</label>
+<label>Karty z ostatnich (godzin)<input id="maxAgeHours" type="text"></label>
+<label>Selektory pól (opcjonalnie, JSON)<small>Gdy wtyczka nie rozpozna pola: {"telefon": "#phone", "notatka": "textarea[name=comment]"}. Klucze: klient, telefon, email, adres, cena, data_czas, notatka.</small><textarea id="selectors"></textarea></label>
+<button id="save">Zapisz</button><span id="st"></span>
+<script type="module" src="options.js"></script></body></html>
