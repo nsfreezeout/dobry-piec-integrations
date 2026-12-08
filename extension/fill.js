@@ -4,11 +4,11 @@ function dpFill(card, selectors, mode) {
   const KW = {
     email: ["e-mail", "email", "mail", "почта"],
     telefon: ["telefon", "phone", "tel", "komórk", "komork", "mobile", "gsm", "телефон"],
-    klient: ["klient", "client", "customer", "kontrahent", "imię", "imie", "nazwisko", "name", "fio", "клиент", "имя", "фио"],
+    klient: ["klient", "client", "customer", "kontrahent", "imię", "imie", "nazwisko", "name", "fio", "клиент", "имя", "фио", "контакт"],
     adres: ["adres", "address", "ulica", "street", "lokalizac", "адрес"],
-    cena: ["cena", "price", "kwota", "amount", "wartość", "wartosc", "budżet", "budzet", "цена", "сумма"],
+    cena: ["cena", "price", "kwota", "amount", "wartość", "wartosc", "budżet", "budzet", "budget", "бюджет", "цена", "сумма", "стоимость"],
     data_czas: ["data", "date", "termin", "godzin", "time", "wizyt", "дата", "время", "срок"],
-    notatka: ["notatk", "uwagi", "komentarz", "opis", "note", "comment", "description", "примеч", "коммент"],
+    notatka: ["notatk", "uwagi", "komentarz", "opis", "note", "comment", "description", "примеч", "коммент", "заметк"],
   };
   const TYPE_HINT = { email: "email", tel: "telefon", date: "data_czas", "datetime-local": "data_czas", time: "data_czas" };
   const ORDER = ["email", "telefon", "data_czas", "cena", "adres", "notatka", "klient"];
