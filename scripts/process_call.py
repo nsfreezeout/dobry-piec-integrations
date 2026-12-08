@@ -1,4 +1,4 @@
-"""Telegram audio → faster-whisper → Claude (karta klienta JSON) → czat ERP + magazyn kart (Worker).
+"""Telegram audio → faster-whisper → Claude (subskrypcja przez Claude Code lub API; karta klienta JSON) → czat ERP + magazyn kart (Worker).
 
 Transkrypcja i wynik nie trafiają do logów ani do repozytorium.
 Karta: wiadomości w czacie (każde pole osobno) i POST do Workera (/cards), skąd bierze ją wtyczka przeglądarki.
@@ -7,6 +7,7 @@ import html
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -91,21 +92,57 @@ def transcribe(audio_path):
     return "\n".join(lines), info.language, info.duration
 
 
-def extract_card(transcript, lang, duration):
+def card_system_prompt():
     system = (ROOT / "prompts" / "call_card.md").read_text(encoding="utf-8")
-    system = system.replace("{CARD_LANGUAGE}", os.environ.get("CARD_LANGUAGE") or "polski")
+    return system.replace("{CARD_LANGUAGE}", os.environ.get("CARD_LANGUAGE") or "polski")
+
+
+def card_user_message(transcript, lang, duration):
+    return f"Język nagrania: {lang}. Czas trwania: {int(duration // 60)} min.\n\n<transcript>\n{transcript}\n</transcript>"
+
+
+def extract_card(transcript, lang, duration):
+    # Subskrypcja Claude (Claude Code CLI) — gdy jest CLAUDE_CODE_OAUTH_TOKEN; inaczej Claude API (klucz, płatne).
+    if os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
+        return extract_card_cli(transcript, lang, duration)
+    return extract_card_api(transcript, lang, duration)
+
+
+def extract_card_cli(transcript, lang, duration):
+    """Claude Code w trybie -p: bez narzędzi i MCP (transkrypcja to niezaufany tekst), wynik wg JSON Schema."""
+    cmd = [
+        "claude", "-p",
+        "--model", os.environ.get("CLAUDE_MODEL") or "sonnet",
+        "--tools", "",
+        "--strict-mcp-config",
+        "--setting-sources", "",
+        "--no-session-persistence",
+        "--system-prompt", card_system_prompt(),
+        "--json-schema", json.dumps(SCHEMA),
+        "--output-format", "json",
+    ]
+    env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+    r = subprocess.run(cmd, input=card_user_message(transcript, lang, duration), capture_output=True,
+                       text=True, timeout=600, env=env)
+    try:
+        out = json.loads(r.stdout)
+    except json.JSONDecodeError:
+        raise RuntimeError(f"Claude Code: {(r.stderr or r.stdout).strip()[:300]}") from None
+    if out.get("is_error") or not out.get("structured_output"):
+        raise RuntimeError(f"Claude Code: {str(out.get('result') or out.get('subtype'))[:300]}")
+    return out["structured_output"]
+
+
+def extract_card_api(transcript, lang, duration):
     client = anthropic.Anthropic()
     resp = client.beta.messages.create(
-        model=os.environ.get("CLAUDE_MODEL", "claude-opus-5-5"),
+        model=os.environ.get("CLAUDE_MODEL") or "claude-sonnet-5-5",
         max_tokens=8000,
-        system=system,
+        system=card_system_prompt(),
         output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",
-        messages=[{
-            "role": "user",
-            "content": f"Język nagrania: {lang}. Czas trwania: {int(duration // 60)} min.\n\n<transcript>\n{transcript}\n</transcript>",
-        }],
+        messages=[{"role": "user", "content": card_user_message(transcript, lang, duration)}],
     )
     if resp.stop_reason == "refusal":
         raise RuntimeError("Model odmówił przetworzenia nagrania")

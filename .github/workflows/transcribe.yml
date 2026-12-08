@@ -31,6 +31,11 @@ jobs:
           path: ~/.cache/huggingface
           key: whisper-${{ vars.WHISPER_MODEL || 'large-v3-turbo' }}
       - run: pip install -r scripts/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Claude Code (subskrypcja)
+        run: npm install -g @anthropic-ai/claude-code
       - name: Transcribe and summarize
         env:
           # Wartości z payloadu tylko przez env — nigdy w treść polecenia.
@@ -39,12 +44,13 @@ jobs:
           SOURCE_CHAT_ID: ${{ github.event.client_payload.chat_id || inputs.chat_id }}
           SOURCE_MESSAGE_ID: ${{ github.event.client_payload.message_id }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OUTPUT_CHAT_ID: ${{ secrets.OUTPUT_CHAT_ID }}
           ALLOWED_CHAT_IDS: ${{ secrets.ALLOWED_CHAT_IDS }}
           WHISPER_MODEL: ${{ vars.WHISPER_MODEL || 'large-v3-turbo' }}
           WHISPER_LANGUAGE: ${{ vars.WHISPER_LANGUAGE || 'pl' }}
-          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
           CARD_LANGUAGE: ${{ vars.CARD_LANGUAGE || 'polski' }}
           CARDS_URL: ${{ vars.CARDS_URL }}
           CARDS_PUSH_SECRET: ${{ secrets.CARDS_PUSH_SECRET }}

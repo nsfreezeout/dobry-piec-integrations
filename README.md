@@ -34,8 +34,9 @@ nagranie z CRM ─► bot Telegram ─► Worker ─► GitHub Actions
 Prompt: `prompts/call_card.md` (język Notatki: zmienna `CARD_LANGUAGE`, domyślnie `polski`).
 
 ### GitHub (Settings → Secrets and variables → Actions)
-Secrets: `TELEGRAM_BOT_TOKEN`, `ANTHROPIC_API_KEY`, `OUTPUT_CHAT_ID`, `ALLOWED_CHAT_IDS`, `CARDS_PUSH_SECRET`.
-Variables: `CARDS_URL` (adres Workera); opcjonalnie `WHISPER_MODEL` (domyślnie `large-v3-turbo`), `WHISPER_LANGUAGE` (domyślnie `pl`), `CARD_LANGUAGE`, `CLAUDE_MODEL`.
+Secrets: `TELEGRAM_BOT_TOKEN`, `OUTPUT_CHAT_ID`, `ALLOWED_CHAT_IDS`, `CARDS_PUSH_SECRET` oraz
+`CLAUDE_CODE_OAUTH_TOKEN` (subskrypcja Claude: `claude setup-token`) **lub** `ANTHROPIC_API_KEY` (płatne API). Gdy jest token subskrypcji — używany jest on.
+Variables: `CARDS_URL` (adres Workera); opcjonalnie `WHISPER_MODEL` (domyślnie `large-v3-turbo`), `WHISPER_LANGUAGE` (domyślnie `pl`), `CARD_LANGUAGE`, `CLAUDE_MODEL` (domyślnie `sonnet`).
 
 ### Worker
 Secrets (`npx wrangler secret put …`): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `ALLOWED_CHAT_IDS`,
