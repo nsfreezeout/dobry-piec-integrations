@@ -68,3 +68,11 @@ Workflow `send-quote`: PDF z `quotes/` idzie do klienta e-mailem (SMTP skrzynki 
 Sekrety GitHub: `SMTP_HOST`, `SMTP_PORT` (465 lub 587), `SMTP_USER`, `SMTP_PASSWORD` (+ istniejące `TELEGRAM_BOT_TOKEN`, `OUTPUT_CHAT_ID`).
 
 Uruchomienie: `repository_dispatch` typu `send_quote` z `client_payload` `{file, to, nr, subject?, body?}`; puste `to` = tylko Telegram.
+
+## Konektor głosowy „Dobry Piec Wyceny” (MCP)
+
+Ten sam wzorzec co BI Reader: głosowy Claude (aplikacja claude.ai) ↔ własny konektor MCP na tym workerze.
+Adres: `https://dobry-piec-integrations.ns-freezeout.workers.dev/mcp/<MCP_SECRET>` (sprawdzenie: `…/<MCP_SECRET>/check`).
+Narzędzia: `cennik`, `oblicz`, `utworz_wycene`, `popraw_wycene`, `wyslij_wycene` (tylko po „да”), `wyceny`, `pokaz_wycene`, `zmien_cene`.
+Wyceny i cennik są w KV (`quote:<nr>`, `quote_seq`, `prices`), nie w repozytorium. PDF i e-mail robi workflow `quote` (`scripts/quote_job.py` + `scripts/make_quote.py`), PDF trafia do czatu „Wyceny” (`QUOTES_CHAT_ID`).
+Podłączenie: claude.ai → Settings → Connectors → Add custom connector → nazwa „Dobry Piec Wyceny”, URL jak wyżej, bez OAuth.

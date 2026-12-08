@@ -1,0 +1,156 @@
+"""Render a Dobry Piec quote PDF from JSON: python make_quote.py quote.json out.pdf"""
+from reportlab.pdfgen import canvas
+from reportlab.lib.pagesizes import A4
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.lib.colors import HexColor, white
+import json, os, re, sys
+F='/usr/share/fonts/truetype/dejavu/'
+pdfmetrics.registerFont(TTFont('R',F+'DejaVuSans.ttf')); pdfmetrics.registerFont(TTFont('B',F+'DejaVuSans-Bold.ttf'))
+W,H=A4
+NAVY=HexColor('#1b2a38'); GREEN=HexColor('#17c964'); INK=HexColor('#1f2933'); GRAY=HexColor('#6b7480')
+LIGHT=HexColor('#f3f5f7'); LINE=HexColor('#dde2e7'); DGREEN=HexColor('#0f8f47')
+def zl(v): return f"{v:,.2f}".replace(","," ").replace(".",",")+" zł"
+def wrap(t,font,size,width):
+    out=[];cur=""
+    for w in t.split():
+        test=(cur+" "+w).strip()
+        if pdfmetrics.stringWidth(test,font,size)<=width: cur=test
+        else: out.append(cur);cur=w
+    if cur: out.append(cur)
+    return out
+
+Q=json.load(open(sys.argv[1], encoding='utf-8'))
+path=sys.argv[2]
+LOGO=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','logo.png')
+BRUTTO=round(float(Q['brutto']),2); NETTO=round(BRUTTO/1.08,2); VAT=round(BRUTTO-NETTO,2)
+NR=str(Q['nr']); DATA=Q['data']
+c=canvas.Canvas(path,pagesize=A4); c.setTitle(f"Wycena nr {NR} – Dobry Piec"); c.setAuthor("Dobry Piec")
+M=40
+# header
+c.drawImage(LOGO,M,H-86,width=32,height=46,mask='auto')
+c.setFillColor(INK); c.setFont('B',20); c.drawString(M+42,H-63,"Dobry Piec")
+c.setFillColor(GREEN); c.setFont('B',7); c.drawString(M+43,H-77,"MONTAŻ · WYMIANA · SERWIS")
+c.setFillColor(GRAY); c.setFont('R',7.5)
+for i,t in enumerate(["tel. +48 886 316 022","sales@dobry-piec.pl","dobry-piec.pl"]):
+    c.drawRightString(W-M,H-52-i*11,t)
+c.setStrokeColor(GREEN); c.setLineWidth(2); c.line(M,H-100,W-M,H-100)
+# title band
+c.setFillColor(NAVY); c.roundRect(M,H-176,W-2*M,58,6,stroke=0,fill=1)
+c.setFillColor(white); c.setFont('B',26); c.drawString(M+18,H-156,"WYCENA")
+c.setFont('R',8.5); c.drawString(M+18+pdfmetrics.stringWidth("WYCENA",'B',26)+14,H-150,"Piece gazowe: montaż, wymiana i serwis")
+c.setFillColor(GREEN); c.setFont('B',8.5); c.drawString(M+18+pdfmetrics.stringWidth("WYCENA",'B',26)+14,H-162,"pod klucz")
+c.setFillColor(HexColor('#9fb0c0')); c.setFont('R',7.5); c.drawRightString(W-M-18,H-140,"NUMER WYCENY")
+c.setFillColor(white); c.setFont('B',18); c.drawRightString(W-M-18,H-161,NR)
+# info cards
+cw=(W-2*M-12)/2; top=H-188; ch=96
+def segs(x,y,t,font,size,col):
+    # every word "Dobry" in green, rest in col
+    import re
+    for part in re.split(r'(Dobry)',t):
+        if not part: continue
+        c.setFillColor(GREEN if part=="Dobry" else col); c.setFont(font,size); c.drawString(x,y,part)
+        x+=pdfmetrics.stringWidth(part,font,size)
+def card(x,title,rows):
+    c.setFillColor(LIGHT); c.roundRect(x,top-ch,cw,ch,5,stroke=0,fill=1)
+    c.setFillColor(GREEN); c.rect(x,top-ch,3,ch,stroke=0,fill=1)
+    c.setFillColor(GRAY); c.setFont('B',7); c.drawString(x+14,top-17,title.upper())
+    y=top-33
+    for k,v in rows:
+        c.setFillColor(GRAY); c.setFont('R',8); c.drawString(x+14,y,k)
+        c.setFont('B',8.5); segs(x+92,y,v,'B',8.5,INK); y-=13.5
+rows=[]
+if Q.get('ulica'): rows.append(("Adres",Q['ulica']))
+rows.append(("Miejscowość",Q['miejscowosc']))
+if Q.get('obiekt'): rows.append(("Obiekt",Q['obiekt']))
+if Q.get('obecny_kociol'): rows.append(("Obecny kocioł",Q['obecny_kociol']))
+rows.append(("Pakiet",Q['pakiet']))
+card(M,"Miejsce montażu",rows[:5])
+card(M+cw+12,"Szczegóły oferty",[("Data",DATA),("Ważność","14 dni"),("Realizacja","do 21 dni od akceptacji"),("Ekspres 48 h","do uzgodnienia z doradcą"),("Płatność","faktura / gotówka / przelew")])
+# item table
+y=top-ch-24
+c.setFillColor(INK); c.setFont('B',11.5); c.drawString(M,y,"Przedmiot oferty"); y-=12
+c.setFillColor(NAVY); c.roundRect(M,y-20,W-2*M,20,3,stroke=0,fill=1)
+c.setFillColor(white); c.setFont('B',7.5)
+c.drawString(M+10,y-13,"POZ."); c.drawString(M+42,y-13,"OPIS"); c.drawCentredString(W-M-128,y-13,"ILOŚĆ"); c.drawRightString(W-M-10,y-13,"WARTOŚĆ NETTO")
+y-=20
+c.setFillColor(INK); c.setFont('R',9); c.drawString(M+14,y-16,"1")
+c.setFont('B',9.5); c.drawString(M+42,y-16,Q['tytul'])
+segs(M+42,y-29,Q['opis'],'R',8,GRAY)
+c.setFillColor(INK); c.setFont('R',9); c.drawCentredString(W-M-128,y-16,"1 kpl")
+c.setFont('B',9.5); c.drawRightString(W-M-10,y-16,zl(NETTO))
+y-=38; c.setStrokeColor(LINE); c.setLineWidth(0.8); c.line(M,y,W-M,y)
+# scope
+y-=20
+c.setFillColor(INK); c.setFont('B',11.5); c.drawString(M,y,"Zakres prac i dostawy"); y-=10
+items=[tuple(x) for x in Q['zakres']][:8]
+colw=(W-2*M-16)/2
+for i,(t,d) in enumerate(items):
+    x=M+(i%2)*(colw+16); yy=y-18-(i//2)*33
+    c.setFillColor(GREEN); c.circle(x+7,yy+3,6.5,stroke=0,fill=1)
+    c.setStrokeColor(white); c.setLineWidth(1.4); p=c.beginPath(); p.moveTo(x+4,yy+3.2); p.lineTo(x+6.3,yy+0.8); p.lineTo(x+10.2,yy+5.8); c.drawPath(p,stroke=1,fill=0)
+    c.setFillColor(INK); c.setFont('B',8.5); c.drawString(x+20,yy,t)
+    c.setFillColor(GRAY); c.setFont('R',7.5)
+    for j,l in enumerate(wrap(d,'R',7.5,colw-22)): c.drawString(x+20,yy-11-j*9.5,l)
+y=y-18-4*33+8
+# totals + conditions side by side
+tw=200; tx=W-M-tw; ty=y-6
+c.setFillColor(LIGHT); c.roundRect(tx,ty-108,tw,108,5,stroke=0,fill=1)
+c.setFillColor(GRAY); c.setFont('R',8.5); c.drawString(tx+14,ty-22,"Razem netto"); c.drawString(tx+14,ty-40,"VAT 8%")
+c.setFillColor(INK); c.setFont('B',9); c.drawRightString(tx+tw-14,ty-22,zl(NETTO)); c.drawRightString(tx+tw-14,ty-40,zl(VAT))
+c.setFillColor(GREEN); c.roundRect(tx+8,ty-100,tw-16,46,4,stroke=0,fill=1)
+c.setFillColor(white); c.setFont('B',7.5); c.drawString(tx+18,ty-68,"RAZEM BRUTTO")
+c.setFont('B',18); c.drawRightString(tx+tw-18,ty-92,zl(BRUTTO))
+# conditions
+cx=M; c.setFillColor(INK); c.setFont('B',11.5); c.drawString(cx,ty-12,"Warunki")
+conds=["Rozliczenie: faktura / gotówka / przelew; zaliczka 30%, reszta po odbiorze.",
+ "Gwarancja: montaż 2 lata, urządzenia wg warunków "+Q.get("marka_gwarancji","producenta")+".",
+ "Termin: do 21 dni; ekspres 48 h – do uzgodnienia z doradcą.",
+ "Cena zawiera opisany zakres oraz VAT 8% (budynek mieszkalny)."]
+yy=ty-30; maxw=tx-cx-24
+for t in conds:
+    ls=wrap(t,'R',8,maxw-10)
+    c.setFillColor(GREEN); c.circle(cx+3,yy+2.7,1.8,stroke=0,fill=1)
+    c.setFillColor(INK); c.setFont('R',8)
+    for j,l in enumerate(ls): c.drawString(cx+10,yy-j*10,l)
+    yy-=10*len(ls)+5
+# quick start: QR strip
+from reportlab.graphics.barcode.qr import QrCodeWidget
+from reportlab.graphics.shapes import Drawing
+from reportlab.graphics import renderPDF
+def qr(data,x,y,size):
+    w=QrCodeWidget(data); w.barLevel='M'; b=w.getBounds(); bw=b[2]-b[0]; bh=b[3]-b[1]
+    d=Drawing(size,size,transform=[size/bw,0,0,size/bh,0,0]); d.add(w); renderPDF.draw(d,c,x,y)
+ZAL=round(BRUTTO*0.3,2); RESZTA=round(BRUTTO-ZAL,2)
+IBAN="PL16109016940000000167794160"
+sms="SMSTO:+48886316022:Jestem gotowy do podpisania umowy. Wycena nr "+NR+", "+(Q["ulica"]+", " if Q.get("ulica") else "")+Q["miejscowosc"]+"."
+zbp="|PL|"+IBAN[2:]+"|"+f"{int(round(ZAL*100)):06d}"+"|Double Yellow|Zaliczka Wycena "+NR+"|||"
+sy=ty-112; sh=96
+c.setFillColor(INK); c.setFont('B',11.5); c.drawString(M,sy,"Szybki start – zeskanuj telefonem"); sy-=8
+bw=(W-2*M-12)/2
+def qbox(x,title,lines,data,accent):
+    c.setFillColor(LIGHT); c.roundRect(x,sy-sh,bw,sh,5,stroke=0,fill=1)
+    c.setFillColor(accent); c.rect(x,sy-sh,3,sh,stroke=0,fill=1)
+    c.setFillColor(white); c.roundRect(x+10,sy-sh+8,sh-16,sh-16,3,stroke=0,fill=1)
+    qr(data,x+12,sy-sh+10,sh-20)
+    tx2=x+sh+2
+    c.setFillColor(GREEN); c.setFont('B',7); c.drawString(tx2,sy-18,title[0])
+    c.setFillColor(INK); c.setFont('B',11); c.drawString(tx2,sy-33,title[1])
+    yy2=sy-48
+    for f,sz,col,t in lines:
+        c.setFillColor(col); c.setFont(f,sz); c.drawString(tx2,yy2,t); yy2-=9.6
+qbox(M,("KROK 1 · SMS","Gotowy do podpisania?"),
+ [('R',7.5,GRAY,"Zeskanuj kod – otworzy się SMS"),('R',7.5,GRAY,"z gotową wiadomością do doradcy:"),
+  ('B',7.5,INK,"„Jestem gotowy do podpisania"),('B',7.5,INK,"umowy. Wycena nr "+NR+"…”"),('R',7.5,GRAY,"Wystarczy nacisnąć „Wyślij”.")],sms,GREEN)
+qbox(M+bw+12,("KROK 2 · ZALICZKA 30%",zl(ZAL)),
+ [('R',7.5,GRAY,"Kod QR przelewu (aplikacja banku):"),('R',7.5,GRAY,"dane i kwota wypełnią się same."),
+  ('R',7,INK,"Odbiorca: Double Yellow Sp. z o.o."),('R',7,INK,"PL16 1090 1694 0000 0001 6779 4160"),('R',7,INK,"Tytuł: Zaliczka Wycena "+NR)],zbp,GREEN)
+c.setFillColor(GRAY); c.setFont('R',7.5)
+c.drawString(M,sy-sh-14,f"Pozostałe 70% ({zl(RESZTA)}) płatne po odbiorze prac.")
+# footer
+c.setFillColor(NAVY); c.rect(0,0,W,46,stroke=0,fill=1)
+c.setFillColor(GREEN); c.rect(0,46,W,2,stroke=0,fill=1)
+c.setFillColor(white); c.setFont('B',8); c.drawCentredString(W/2,28,"Dobry Piec  ·  tel. +48 886 316 022  ·  sales@dobry-piec.pl  ·  dobry-piec.pl")
+c.setFillColor(HexColor('#9fb0c0')); c.setFont('R',6)
+c.drawCentredString(W/2,15,'Double Yellow Sp. z o.o., działająca pod marką handlową "Dobry Piec" | NIP 8943130542 | ul. Stanisławowska 47, 54-611 Wrocław')
+c.showPage(); c.save()

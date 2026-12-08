@@ -1,0 +1,31 @@
+name: quote
+
+on:
+  repository_dispatch:
+    types: [quote]
+
+concurrency:
+  group: quote-${{ github.event.client_payload.nr }}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install reportlab requests
+      - name: Quote
+        env:
+          QUOTE_NR: ${{ github.event.client_payload.nr }}
+          QUOTE_MODE: ${{ github.event.client_payload.mode }}
+          CARDS_URL: ${{ vars.CARDS_URL }}
+          CARDS_PUSH_SECRET: ${{ secrets.CARDS_PUSH_SECRET }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          OUTPUT_CHAT_ID: ${{ secrets.QUOTES_CHAT_ID || secrets.OUTPUT_CHAT_ID }}
+        run: python scripts/quote_job.py

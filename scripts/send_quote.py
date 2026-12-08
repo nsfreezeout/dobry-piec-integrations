@@ -79,5 +79,5 @@ elif err:
 else:
     cap = f"✅ Wycena {nr} wysłana do {to}"
 tg_ok = telegram(cap)
-print(cap)
+print("done:", "error" if err else "ok")
 sys.exit(1 if err or not tg_ok else 0)

@@ -1,4 +1,7 @@
-// Router: /telegram — bot; /cards — karty rozmów dla wtyczki; /erp, /crm, /github — webhooki źródeł.
+// Router: /telegram — bot; /cards — karty rozmów dla wtyczki; /erp, /crm, /github — webhooki źródeł;
+// /mcp/<MCP_SECRET> — konektor „Dobry Piec Wyceny” dla głosowego Claude; /quotes/<nr> — dane wyceny dla GitHub Actions.
+import { mcp, quotesApi } from "./quotes.js";
+
 // Audio wysłane do bota → repository_dispatch "transcribe" → GitHub Actions → POST /cards.
 export default {
   async fetch(req, env) {
@@ -6,6 +9,9 @@ export default {
     const { pathname } = url;
 
     if (pathname === "/cards" || pathname.startsWith("/cards/")) return cards(req, env, pathname);
+    const parts = pathname.split("/").filter(Boolean);
+    if (parts[0] === "mcp") return mcp(req, env, parts);
+    if (parts[0] === "quotes" && parts[1]) return quotesApi(req, env, parts);
 
     // Jednorazowa rejestracja webhooka: GET /setup?s=<TELEGRAM_WEBHOOK_SECRET>
     if (pathname === "/setup" && req.method === "GET") {
