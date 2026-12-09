@@ -47,10 +47,29 @@ SCHEMA = {
 }
 
 
-def tg(method, **kw):
-    r = requests.post(f"{TG}/{method}", timeout=60, **kw)
-    r.raise_for_status()
-    return r.json()["result"]
+def tg(method, attempts=5, **kw):
+    # Telegram sometimes drops the connection (reset by peer): retry with backoff, never lose a finished card.
+    for n in range(attempts):
+        for f in (kw.get("files") or {}).values():
+            if isinstance(f, tuple) and hasattr(f[1], "seek"):
+                f[1].seek(0)
+        try:
+            r = requests.post(f"{TG}/{method}", timeout=60, **kw)
+            if r.status_code == 429 or r.status_code >= 500:
+                wait = int(r.json().get("parameters", {}).get("retry_after", 0)) if r.status_code == 429 else 0
+                raise requests.ConnectionError(f"telegram {r.status_code}", response=r) if not wait else _Retry(wait)
+            r.raise_for_status()
+            return r.json()["result"]
+        except (requests.ConnectionError, requests.Timeout, _Retry) as e:
+            if n == attempts - 1:
+                raise
+            time.sleep(getattr(e, "wait", 0) or 2 ** n * 3)
+
+
+class _Retry(Exception):
+    def __init__(self, wait):
+        super().__init__(f"retry after {wait}s")
+        self.wait = wait
 
 
 def send_text(chat_id, text, reply_to=None, parse_mode=None):
