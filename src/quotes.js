@@ -70,15 +70,19 @@ const TOOLS = [
       obiekt: S("np. mieszkanie w bloku, 1 piętro / dom jednorodzinny"),
       obecny_kociol: S("Obecny kocioł, np. Junkers ZWE 24-2"),
       pakiet: S("Nazwa pakietu: Dobry <Marka>, np. Dobry Junkers"),
-      tytul: S("Tytuł pozycji, np. Wymiana kotła na kondensacyjny dwufunkcyjny (max ~45 znaków)"),
+      tytul: S("Tytuł pozycji ze słowem „Sprzedaż”, np. Sprzedaż i wymiana kotła na kondensacyjny (max ~45 znaków)"),
       opis: S("Linia pod tytułem, zaczyna się od nazwy pakietu, np. Pakiet Dobry Junkers: Cerapur GC2200W 20/25C + nowy system spalinowy Ø80/125"),
       brutto: N("Cena brutto z obliczenia lub podana przez właściciela"),
       vat: N("Stawka VAT: 8 (domyślnie) lub 23"),
       nr: S("Własny numer wyceny (opcjonalnie), wyższy niż 454 i niezajęty"),
       marka_gwarancji: S("Marka do gwarancji urządzeń, np. Junkers Bosch"),
-      zakres: { type: "array", description: "Zakres prac: do 7 pozycji [tytuł, krótki opis]",
+      zakres: { type: "array", description: "Zakres prac: do 7 pozycji [tytuł, krótki opis]. Pierwsza pozycja zawsze „Sprzedaż i dostawa kotła <model>” (klient ma wiedzieć, że kocioł sprzedajemy my). Bez filtra magnetycznego i bez osobnej pozycji demontażu/utylizacji, chyba że właściciel prosi.",
         items: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 2 }, maxItems: 7 },
       serwis24: { type: "boolean", description: "true — klient bierze dodatkowo płatny pakiet Serwis 24H (cena już w brutto)" },
+      uwaga: S("Wyróżniona uwaga w sekcji Warunki, np. Zgodnie z prośbą klienta wycena uległa zmianie w pozycjach i w cenie."),
+      dane_tech_tytul: S("Nagłówek strony 2 z danymi technicznymi, np. Saunier Duval IsoTwin Condens T26-CS/1"),
+      dane_tech: { type: "array", description: "Dane techniczne urządzenia (strona 2 PDF): do 24 wierszy [parametr, wartość]",
+        items: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 2 }, maxItems: 24 },
       email: S("E-mail klienta (opcjonalnie, do późniejszej wysyłki)"),
       erp: S("Numer zamówienia w ERP, np. DP-0424 (opcjonalnie)"),
       kalkulacja: S("Rozbicie z narzędzia oblicz (wewnętrzne, nie trafia do PDF)") } },
@@ -271,6 +275,11 @@ function validate(q) {
   if (!(Number(q.brutto) > 0)) throw new Error("brutto musi być > 0");
   if (!Array.isArray(q.zakres) || !q.zakres.length) throw new Error("zakres: podaj 1–7 pozycji [tytuł, opis]");
   q.zakres = q.zakres.slice(0, 7).map((x) => [String(x[0] || ""), String(x[1] || "")]);
+  if (q.dane_tech !== undefined) {
+    if (!Array.isArray(q.dane_tech)) throw new Error("dane_tech: podaj tablicę [parametr, wartość]");
+    q.dane_tech = q.dane_tech.slice(0, 24).map((x) => [String(x[0] || ""), String(x[1] || "")]).filter((x) => x[0] && x[1]);
+    if (!q.dane_tech.length) delete q.dane_tech;
+  }
   if (!/^Dobry\s/.test(q.pakiet)) q.pakiet = `Dobry ${q.pakiet}`;
   if (q.email) q.email = checkEmail(q.email);
 }
@@ -309,7 +318,7 @@ async function dispatch(env, nr, mode) {
 }
 
 const FIELDS = ["miejscowosc", "ulica", "obiekt", "obecny_kociol", "pakiet", "tytul", "opis", "brutto",
-  "marka_gwarancji", "zakres", "email", "erp", "kalkulacja", "vat", "serwis24"];
+  "marka_gwarancji", "zakres", "email", "erp", "kalkulacja", "vat", "serwis24", "dane_tech", "dane_tech_tytul", "uwaga"];
 
 async function utworz(env, a) {
   const q = {};

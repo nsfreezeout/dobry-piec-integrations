@@ -115,10 +115,13 @@ conds=["Rozliczenie: faktura / gotówka / przelew; zaliczka 30%, reszta po odbio
  "Termin: do 21 dni; ekspres 48 h – do uzgodnienia z doradcą.",
  f"Cena zawiera opisany zakres oraz VAT {RATE}%"+(" (budynek mieszkalny)." if RATE==8 else ".")]
 yy=ty-30; maxw=tx-cx-24
+if Q.get('uwaga'):  # the note takes the place of the "Termin" bullet (already in the offer card)
+    conds=[x for x in conds if not x.startswith("Termin:")]; conds.insert(0,"UWAGA: "+str(Q['uwaga']))
 for t in conds:
-    ls=wrap(t,'R',8,maxw-10)
+    bold=t.startswith("UWAGA: ")
+    ls=wrap(t,'B' if bold else 'R',8,maxw-10)
     c.setFillColor(GREEN); c.circle(cx+3,yy+2.7,1.8,stroke=0,fill=1)
-    c.setFillColor(INK); c.setFont('R',8)
+    c.setFillColor(DGREEN if bold else INK); c.setFont('B' if bold else 'R',8)
     for j,l in enumerate(ls): c.drawString(cx+10,yy-j*10,l)
     yy-=10*len(ls)+5
 # quick start: QR strip
@@ -154,10 +157,34 @@ qbox(M+bw+12,("KROK 2 · ZALICZKA 30%",zl(ZAL)),
   ('R',7,INK,"Odbiorca: Double Yellow Sp. z o.o."),('R',7,INK,"PL16 1090 1694 0000 0001 6779 4160"),('R',7,INK,"Tytuł: Zaliczka Wycena "+NR)],zbp,GREEN)
 c.setFillColor(GRAY); c.setFont('R',7.5)
 c.drawString(M,sy-sh-14,f"Pozostałe 70% ({zl(RESZTA)}) płatne po odbiorze prac.")
-# footer
-c.setFillColor(NAVY); c.rect(0,0,W,46,stroke=0,fill=1)
-c.setFillColor(GREEN); c.rect(0,46,W,2,stroke=0,fill=1)
-c.setFillColor(white); c.setFont('B',8); c.drawCentredString(W/2,28,"Dobry Piec  ·  tel. +48 784 637 595  ·  sales@dobry-piec.pl  ·  dobry-piec.pl")
-c.setFillColor(HexColor('#9fb0c0')); c.setFont('R',6)
-c.drawCentredString(W/2,15,'Double Yellow Sp. z o.o., działająca pod marką handlową "Dobry Piec" | NIP 8943130542 | ul. Stanisławowska 47, 54-611 Wrocław')
-c.showPage(); c.save()
+def footer():
+    c.setFillColor(NAVY); c.rect(0,0,W,46,stroke=0,fill=1)
+    c.setFillColor(GREEN); c.rect(0,46,W,2,stroke=0,fill=1)
+    c.setFillColor(white); c.setFont('B',8); c.drawCentredString(W/2,28,"Dobry Piec  ·  tel. +48 784 637 595  ·  sales@dobry-piec.pl  ·  dobry-piec.pl")
+    c.setFillColor(HexColor('#9fb0c0')); c.setFont('R',6)
+    c.drawCentredString(W/2,15,'Double Yellow Sp. z o.o., działająca pod marką handlową "Dobry Piec" | NIP 8943130542 | ul. Stanisławowska 47, 54-611 Wrocław')
+footer(); c.showPage()
+# page 2: technical data of the device (optional)
+DT=[tuple(x) for x in (Q.get('dane_tech') or [])][:24]
+if DT:
+    c.setFillColor(INK); c.setFont('B',20); c.drawString(M,H-63,"Dane techniczne urządzenia")
+    c.setFillColor(GREEN); c.setFont('B',7); c.drawString(M+1,H-77,("WYCENA NR "+NR+"  ·  "+(Q.get('pakiet') or '')).upper())
+    c.setStrokeColor(GREEN); c.setLineWidth(2); c.line(M,H-90,W-M,H-90)
+    c.setFillColor(NAVY); c.roundRect(M,H-142,W-2*M,40,6,stroke=0,fill=1)
+    c.setFillColor(white); c.setFont('B',13)
+    tt=Q.get('dane_tech_tytul') or Q['tytul']
+    while pdfmetrics.stringWidth(tt,'B',13)>W-2*M-36: tt=tt[:-2]
+    c.drawString(M+18,H-127,tt)
+    y=H-162; rh=24; c1=M+12; c2=M+230
+    for i,(k,v) in enumerate(DT):
+        if i%2==0: c.setFillColor(LIGHT); c.rect(M,y-rh+7,W-2*M,rh,stroke=0,fill=1)
+        c.setFillColor(GRAY); c.setFont('R',8.5); c.drawString(c1,y,k)
+        c.setFillColor(INK); c.setFont('B',8.5)
+        ls=wrap(v,'B',8.5,W-M-c2-12)[:2]
+        for j,l in enumerate(ls): c.drawString(c2,y-j*10,l)
+        y-=rh
+    c.setFillColor(GRAY); c.setFont('R',7)
+    for j,l in enumerate(wrap("Dane wg materiałów producenta; ostateczne parametry określa karta produktu dostarczona z urządzeniem. Wygląd i zakres wyposażenia mogą się różnić w zależności od wersji.",'R',7,W-2*M)):
+        c.drawString(M,y-6-j*9,l)
+    footer(); c.showPage()
+c.save()
