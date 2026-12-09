@@ -49,6 +49,15 @@ KV: `npx wrangler kv namespace create CARDS` → id do `wrangler.toml`. Opcjonal
 Ustawienia wtyczki: adres Workera, `CARDS_READ_KEY`, adresy ERP/CRM (dla automatycznej podpowiedzi);
 gdy pole nie jest rozpoznane — selektor CSS w „Selektory pól”.
 
+#### 📍 Wolne terminy blisko klienta (od 1.1.0)
+Na stronie kalendarza ERP (widok tygodnia) przycisk „📍 Wolne terminy” (albo ikona wtyczki → „Wolne terminy”).
+Wpisz rejon / miejscowość / kod pocztowy klienta → do 7 propozycji: dzień, godzina, technik, odległość do sąsiedniej wizyty.
+- Czyta wizyty widoczne na stronie: godziny, DP, kod pocztowy z adresu, technik (ostatnia linia karty; „не назначен” pomijane).
+- Okno: wizyta 2 h, dzień 8:00–18:00, pn–sob, 10 dni do przodu (Ustawienia → „Wolne terminy”); dojazd ~35 km/h, odległość ×1,3, godziny co 30 min.
+- Ranking: najmniejsza odległość do wizyty tuż przed/po oknie, potem bliskość całego dnia technika, potem data.
+- Geokodowanie: OpenStreetMap Nominatim, wysyłany tylko kod pocztowy / miejscowość / rejon (bez ulic i nazwisk), wyniki w pamięci wtyczki.
+- Gdy coś się nie rozpoznaje — „diagnostyka” w panelu kopiuje opis struktury strony (bez danych klientów).
+
 ## Sekrety
 Tylko przez `wrangler secret put` / `.dev.vars` (w `.gitignore`):
 `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `ALLOWED_CHAT_IDS`.

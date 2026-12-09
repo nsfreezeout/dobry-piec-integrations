@@ -1,6 +1,11 @@
 import { FIELDS } from "./common.js";
 const $ = (s) => document.querySelector(s);
 $("#opt").onclick = (e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); };
+$("#slots").onclick = async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const r = await chrome.runtime.sendMessage({ type: "slots", tabId: tab.id });
+  if (r?.error) $("#slots").textContent = "Błąd: " + r.error; else window.close();
+};
 
 const res = await chrome.runtime.sendMessage({ type: "cards" });
 if (res?.error) $("#msg").textContent = res.error;

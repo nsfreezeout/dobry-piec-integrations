@@ -14,5 +14,10 @@ button{margin-top:18px;background:#17c964;color:#fff;border:0;border-radius:6px;
 <label><input id="autoSuggest" type="checkbox"> Proponuj wypełnienie automatycznie</label>
 <label>Karty z ostatnich (godzin)<input id="maxAgeHours" type="text"></label>
 <label>Selektory pól (opcjonalnie, JSON)<small>Gdy wtyczka nie rozpozna pola: {"telefon": "#phone", "notatka": "textarea[name=comment]"}. Klucze: klient, telefon, email, adres, cena, data_czas, notatka.</small><textarea id="selectors"></textarea></label>
+<h1 style="margin-top:28px">📍 Wolne terminy</h1>
+<label>Dzień pracy od – do<small>np. 08:00 i 18:00</small><input id="dayStart" type="text" style="width:90px"> – <input id="dayEnd" type="text" style="width:90px"></label>
+<label>Długość wizyty (minuty)<input id="slotMinutes" type="text"></label>
+<label>Dni pracy<small>1 = pn … 6 = sob, 0 = nd; po przecinku</small><input id="workDays" type="text"></label>
+<label>Szukaj na ile dni do przodu<input id="horizonDays" type="text"></label>
 <button id="save">Zapisz</button><span id="st"></span>
 <script type="module" src="options.js"></script></body></html>
