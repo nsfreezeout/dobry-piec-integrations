@@ -79,6 +79,7 @@ const TOOLS = [
       zakres: { type: "array", description: "Zakres prac: do 7 pozycji [tytuł, krótki opis]. Pierwsza pozycja zawsze „Sprzedaż i dostawa kotła <model>” (klient ma wiedzieć, że kocioł sprzedajemy my). Bez filtra magnetycznego i bez osobnej pozycji demontażu/utylizacji, chyba że właściciel prosi.",
         items: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 2 }, maxItems: 7 },
       serwis24: { type: "boolean", description: "true — klient bierze dodatkowo płatny pakiet Serwis 24H (cena już w brutto)" },
+      uwaga: S("Wyróżniona uwaga w sekcji Warunki, np. Zgodnie z prośbą klienta wycena uległa zmianie w pozycjach i w cenie."),
       dane_tech_tytul: S("Nagłówek strony 2 z danymi technicznymi, np. Saunier Duval IsoTwin Condens T26-CS/1"),
       dane_tech: { type: "array", description: "Dane techniczne urządzenia (strona 2 PDF): do 24 wierszy [parametr, wartość]",
         items: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 2 }, maxItems: 24 },
@@ -317,7 +318,7 @@ async function dispatch(env, nr, mode) {
 }
 
 const FIELDS = ["miejscowosc", "ulica", "obiekt", "obecny_kociol", "pakiet", "tytul", "opis", "brutto",
-  "marka_gwarancji", "zakres", "email", "erp", "kalkulacja", "vat", "serwis24", "dane_tech", "dane_tech_tytul"];
+  "marka_gwarancji", "zakres", "email", "erp", "kalkulacja", "vat", "serwis24", "dane_tech", "dane_tech_tytul", "uwaga"];
 
 async function utworz(env, a) {
   const q = {};

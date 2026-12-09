@@ -115,10 +115,13 @@ conds=["Rozliczenie: faktura / gotówka / przelew; zaliczka 30%, reszta po odbio
  "Termin: do 21 dni; ekspres 48 h – do uzgodnienia z doradcą.",
  f"Cena zawiera opisany zakres oraz VAT {RATE}%"+(" (budynek mieszkalny)." if RATE==8 else ".")]
 yy=ty-30; maxw=tx-cx-24
+if Q.get('uwaga'):  # the note takes the place of the "Termin" bullet (already in the offer card)
+    conds=[x for x in conds if not x.startswith("Termin:")]; conds.insert(0,"UWAGA: "+str(Q['uwaga']))
 for t in conds:
-    ls=wrap(t,'R',8,maxw-10)
+    bold=t.startswith("UWAGA: ")
+    ls=wrap(t,'B' if bold else 'R',8,maxw-10)
     c.setFillColor(GREEN); c.circle(cx+3,yy+2.7,1.8,stroke=0,fill=1)
-    c.setFillColor(INK); c.setFont('R',8)
+    c.setFillColor(DGREEN if bold else INK); c.setFont('B' if bold else 'R',8)
     for j,l in enumerate(ls): c.drawString(cx+10,yy-j*10,l)
     yy-=10*len(ls)+5
 # quick start: QR strip
