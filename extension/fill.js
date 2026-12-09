@@ -77,7 +77,9 @@ function dpFill(card, selectors, mode) {
 
   const result = {};
   for (const [key, el] of Object.entries(map)) {
-    const raw = (card.fields?.[key] || "").trim();
+    let raw = (card.fields?.[key] || "").trim();
+    // Bez znaczników niepewności „(?)” w polach CRM/ERP (starsze karty je miały).
+    if (key !== "notatka") raw = raw.replace(/\s*[([]\s*\?+\s*[)\]]|\s*\?{2,}/g, "").trim();
     if (!raw) { result[key] = "empty"; continue; }
     const v = convert(el, key, raw);
     if (v == null) { result[key] = "format"; continue; }

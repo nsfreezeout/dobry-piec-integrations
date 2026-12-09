@@ -6,6 +6,7 @@ Karta: wiadomości w czacie (każde pole osobno) i POST do Workera (/cards), sk�
 import html
 import io
 import json
+import re
 import os
 import subprocess
 import sys
@@ -123,8 +124,21 @@ def card_user_message(transcript, lang, duration):
 def extract_card(transcript, lang, duration):
     # Subskrypcja Claude (Claude Code CLI) — gdy jest CLAUDE_CODE_OAUTH_TOKEN; inaczej Claude API (klucz, płatne).
     if os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
-        return extract_card_cli(transcript, lang, duration)
-    return extract_card_api(transcript, lang, duration)
+        card = extract_card_cli(transcript, lang, duration)
+    else:
+        card = extract_card_api(transcript, lang, duration)
+    return clean_card(card)
+
+
+UNSURE = re.compile(r"\s*[\(\[]\s*\?+\s*[\)\]]|\s*\?{2,}")
+
+
+def clean_card(card):
+    """Pola trafiają prosto do CRM/ERP: bez znaczników niepewności „(?)” (zostają tylko w notatce)."""
+    for k, v in list(card.items()):
+        if k != "notatka" and isinstance(v, str):
+            card[k] = UNSURE.sub("", v).strip()
+    return card
 
 
 def extract_card_cli(transcript, lang, duration):
