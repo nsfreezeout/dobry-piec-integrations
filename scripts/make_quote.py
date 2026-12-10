@@ -66,7 +66,7 @@ if Q.get('obiekt'): rows.append(("Obiekt",Q['obiekt']))
 if Q.get('obecny_kociol'): rows.append(("Obecny kocioł",Q['obecny_kociol']))
 rows.append(("Pakiet",Q['pakiet']))
 card(M,"Miejsce montażu",rows[:5])
-card(M+cw+12,"Szczegóły oferty",[("Data",DATA),("Ważność","14 dni"),("Realizacja","do 21 dni od akceptacji"),("Ekspres 48 h","do uzgodnienia z doradcą"),("Płatność","faktura / gotówka / przelew")])
+card(M+cw+12,"Szczegóły oferty",[("Data",DATA),("Ważność","14 dni"),("Realizacja","do 7 dni od akceptacji"),("Ekspres 48 h","do uzgodnienia z doradcą"),("Płatność","faktura / gotówka / przelew")])
 # item table
 y=top-ch-24
 c.setFillColor(INK); c.setFont('B',11.5); c.drawString(M,y,"Przedmiot oferty"); y-=12
@@ -112,7 +112,7 @@ c.setFont('B',18); c.drawRightString(tx+tw-18,ty-92,zl(BRUTTO))
 cx=M; c.setFillColor(INK); c.setFont('B',11.5); c.drawString(cx,ty-12,"Warunki")
 conds=["Rozliczenie: faktura / gotówka / przelew; zaliczka 30%, reszta po odbiorze.",
  "Gwarancja: montaż 2 lata, urządzenia wg warunków "+Q.get("marka_gwarancji","producenta")+".",
- "Termin: do 21 dni; ekspres 48 h – do uzgodnienia z doradcą.",
+ "Termin: do 7 dni; ekspres 48 h – do uzgodnienia z doradcą.",
  f"Cena zawiera opisany zakres oraz VAT {RATE}%"+(" (budynek mieszkalny)." if RATE==8 else ".")]
 yy=ty-30; maxw=tx-cx-24
 if Q.get('uwaga'):  # the note takes the place of the "Termin" bullet (already in the offer card)
@@ -193,7 +193,7 @@ c.setFillColor(GREEN); c.setFont('B',7); c.drawString(M+1,H-77,("WYCENA NR "+NR+
 c.setStrokeColor(GREEN); c.setLineWidth(2); c.line(M,H-90,W-M,H-90)
 STEPS=[("Podpisanie umowy","Akceptujesz wycenę, a doradca przygotowuje umowę. Wystarczy zeskanować kod QR (SMS) ze strony 1.","DZIEŃ 0"),
        ("Zaliczka 30%","Przelew "+zl(ZAL)+" na rachunek Double Yellow Sp. z o.o. – tytuł: Zaliczka Wycena "+NR+". Potwierdza termin montażu.","PO PODPISANIU"),
-       ("Montaż","Montaż nowego urządzenia przez wykwalifikowanego montażystę, wraz z instalacją. Termin do 21 dni od akceptacji (ekspres 48 h do uzgodnienia).","DO 21 DNI"),
+       ("Montaż","Montaż nowego urządzenia przez wykwalifikowanego montażystę, wraz z instalacją. Termin do 7 dni od akceptacji (ekspres 48 h do uzgodnienia).","DO 7 DNI"),
        ("Uruchomienie","Uruchomienie i regulacja urządzenia, instruktaż obsługi, odbiór prac. Pozostałe 70% ("+zl(RESZTA)+") płatne po odbiorze.","ODBIÓR")]
 sw=W-2*M-3*70; sy2=H-130; sh2=104
 for i,(t,d,tag) in enumerate(STEPS):
