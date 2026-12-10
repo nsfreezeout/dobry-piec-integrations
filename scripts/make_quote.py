@@ -187,4 +187,26 @@ if DT:
     for j,l in enumerate(wrap("Dane wg materiałów producenta; ostateczne parametry określa karta produktu dostarczona z urządzeniem. Wygląd i zakres wyposażenia mogą się różnić w zależności od wersji.",'R',7,W-2*M)):
         c.drawString(M,y-6-j*9,l)
     footer(); c.showPage()
+# last page: ladder of stages (standard for every quote)
+c.setFillColor(INK); c.setFont('B',20); c.drawString(M,H-63,"Etapy realizacji")
+c.setFillColor(GREEN); c.setFont('B',7); c.drawString(M+1,H-77,("WYCENA NR "+NR+"  ·  "+(Q.get('pakiet') or '')).upper())
+c.setStrokeColor(GREEN); c.setLineWidth(2); c.line(M,H-90,W-M,H-90)
+STEPS=[("Podpisanie umowy","Akceptujesz wycenę, a doradca przygotowuje umowę. Wystarczy zeskanować kod QR (SMS) ze strony 1.","DZIEŃ 0"),
+       ("Zaliczka 30%","Przelew "+zl(ZAL)+" na rachunek Double Yellow Sp. z o.o. – tytuł: Zaliczka Wycena "+NR+". Potwierdza termin montażu.","PO PODPISANIU"),
+       ("Montaż","Montaż nowego urządzenia przez wykwalifikowanego montażystę, wraz z instalacją. Termin do 21 dni od akceptacji (ekspres 48 h do uzgodnienia).","DO 21 DNI"),
+       ("Uruchomienie","Uruchomienie i regulacja urządzenia, instruktaż obsługi, odbiór prac. Pozostałe 70% ("+zl(RESZTA)+") płatne po odbiorze.","ODBIÓR")]
+sw=W-2*M-3*70; sy2=H-130; sh2=104
+for i,(t,d,tag) in enumerate(STEPS):
+    x=M+i*70; yb=sy2-i*(sh2+14)-sh2
+    c.setFillColor(LIGHT); c.roundRect(x,yb,sw,sh2,6,stroke=0,fill=1)
+    c.setFillColor(GREEN if i<3 else DGREEN); c.rect(x,yb,4,sh2,stroke=0,fill=1)
+    c.setFillColor(NAVY); c.circle(x+34,yb+sh2/2,18,stroke=0,fill=1)
+    c.setFillColor(white); c.setFont('B',16); c.drawCentredString(x+34,yb+sh2/2-6,str(i+1))
+    c.setFillColor(GREEN); c.setFont('B',7); c.drawString(x+64,yb+sh2-20,tag)
+    c.setFillColor(INK); c.setFont('B',12.5); c.drawString(x+64,yb+sh2-38,t)
+    c.setFillColor(GRAY); c.setFont('R',8.5)
+    for j,l in enumerate(wrap(d,'R',8.5,sw-64-16)[:4]): c.drawString(x+64,yb+sh2-54-j*11.5,l)
+    if i<3:  # connector arrow to the next step
+        c.setStrokeColor(GREEN); c.setLineWidth(1.6); ax=x+34; c.line(ax,yb,ax,yb-14+0)
+footer(); c.showPage()
 c.save()
