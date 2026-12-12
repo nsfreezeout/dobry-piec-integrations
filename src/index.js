@@ -9,6 +9,7 @@ export default {
     const { pathname } = url;
 
     if (pathname === "/cards" || pathname.startsWith("/cards/")) return cards(req, env, pathname);
+    if (pathname === "/transcribe-url") return transcribeUrl(req, env);
     const parts = pathname.split("/").filter(Boolean);
     if (parts[0] === "mcp") return mcp(req, env, parts);
     if (parts[0] === "quotes" && parts[1]) return quotesApi(req, env, parts);
@@ -116,8 +117,8 @@ async function send(env, chatId, text, replyTo) {
 // GET  /cards  (Authorization: Bearer CARDS_READ_KEY) — ostatnie karty dla wtyczki.
 const CORS = {
   "access-control-allow-origin": "*",
-  "access-control-allow-methods": "GET, OPTIONS",
-  "access-control-allow-headers": "authorization",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "authorization, content-type",
 };
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", ...CORS } });
@@ -155,4 +156,25 @@ function same(a, b) {
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
+}
+
+// ---- Nagranie z ERP (przycisk „Расшифровать” we wtyczce) ----
+// POST /transcribe-url  (Authorization: Bearer CARDS_READ_KEY)  {url, name}
+// url: podpisany link S3 (https, *.amazonaws.com) — tylko taki host; reszta jak przy audio z Telegrama.
+async function transcribeUrl(req, env) {
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
+  const auth = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!env.CARDS_READ_KEY || !same(auth, env.CARDS_READ_KEY)) return json({ error: "forbidden" }, 403);
+  let body;
+  try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
+  let u;
+  try { u = new URL(String(body.url || "")); } catch { return json({ error: "bad url" }, 400); }
+  if (u.protocol !== "https:" || !/\.amazonaws\.com$/i.test(u.hostname)) return json({ error: "host not allowed" }, 400);
+  const chat = allowed(env)[0];
+  if (!chat) return json({ error: "no chat configured" }, 500);
+  const name = String(body.name || "call").replace(/[^\w.\- ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, "_").slice(0, 80);
+  const ok = await dispatch(env, { audio_url: u.toString(), file_name: name, chat_id: chat });
+  if (ok) await send(env, chat, `Принял запись из ERP (${name}), обрабатываю (5–15 мин).`);
+  return json({ ok }, ok ? 200 : 502);
 }

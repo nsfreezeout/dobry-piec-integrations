@@ -19,12 +19,15 @@ async function refreshBadge() {
 // Podpowiedź na stronach ERP/CRM wskazanych w ustawieniach.
 async function syncContentScripts() {
   const s = await settings();
-  for (const id of ["dp-suggest", "dp-slots"]) { try { await chrome.scripting.unregisterContentScripts({ ids: [id] }); } catch {} }
+  for (const id of ["dp-suggest", "dp-slots", "dp-callbtn"]) { try { await chrome.scripting.unregisterContentScripts({ ids: [id] }); } catch {} }
   if (!s.erpOrigins.length) return;
   const matches = s.erpOrigins.map((o) => o.replace(/\/$/, "") + "/*");
   const granted = await chrome.permissions.contains({ origins: matches });
   if (!granted) return;
-  const scripts = [{ id: "dp-slots", matches, js: ["slots.js"], runAt: "document_idle", allFrames: false }];
+  const scripts = [
+    { id: "dp-slots", matches, js: ["slots.js"], runAt: "document_idle", allFrames: false },
+    { id: "dp-callbtn", matches, js: ["callbtn.js"], runAt: "document_idle", allFrames: false },
+  ];
   if (s.autoSuggest) scripts.push({ id: "dp-suggest", matches, js: ["suggest.js"], runAt: "document_idle", allFrames: false });
   await chrome.scripting.registerContentScripts(scripts);
 }
@@ -53,6 +56,17 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (msg.type === "slots") {
       await chrome.scripting.executeScript({ target: { tabId: msg.tabId }, files: ["slots.js"] });
       await chrome.scripting.executeScript({ target: { tabId: msg.tabId }, func: () => window.__dpSlotsOpen?.() });
+      return { ok: true };
+    }
+    if (msg.type === "transcribe-url") {
+      const st = await settings();
+      if (!st.workerUrl || !st.readKey) throw new Error("uzupełnij Worker i klucz w ustawieniach");
+      const r = await fetch(st.workerUrl.replace(/\/$/, "") + "/transcribe-url", {
+        method: "POST",
+        headers: { authorization: `Bearer ${st.readKey}`, "content-type": "application/json" },
+        body: JSON.stringify({ url: msg.url, name: msg.name }),
+      });
+      if (!r.ok) throw new Error(`Worker: HTTP ${r.status}`);
       return { ok: true };
     }
     if (msg.type === "sync") { await syncContentScripts(); refreshBadge(); return { ok: true }; }

@@ -87,6 +87,19 @@ def send_doc(chat_id, name, content):
     tg("sendDocument", data={"chat_id": chat_id}, files={"document": (name, io.BytesIO(content.encode()))})
 
 
+def download_url(url, dest):
+    # Link z ERP (S3 podpisany): tylko https i host *.amazonaws.com; link nie trafia do logów.
+    from urllib.parse import urlparse
+    u = urlparse(url)
+    if u.scheme != "https" or not (u.hostname or "").lower().endswith(".amazonaws.com"):
+        raise ValueError("niedozwolony adres nagrania")
+    with requests.get(url, stream=True, timeout=300) as r:
+        r.raise_for_status()
+        with open(dest, "wb") as f:
+            for chunk in r.iter_content(1 << 20):
+                f.write(chunk)
+
+
 def download(file_id, dest):
     path = tg("getFile", json={"file_id": file_id})["file_path"]
     with requests.get(f"{TG_FILE}/{path}", stream=True, timeout=300) as r:
@@ -218,7 +231,10 @@ def main():
     try:
         with tempfile.TemporaryDirectory() as tmp:
             audio = os.path.join(tmp, "audio")
-            download(os.environ["FILE_ID"], audio)
+            if os.environ.get("AUDIO_URL"):
+                download_url(os.environ["AUDIO_URL"], audio)
+            else:
+                download(os.environ["FILE_ID"], audio)
             transcript, lang, duration = transcribe(audio)
         if not transcript:
             send_text(src, "В записи не распознана речь.", reply_to)

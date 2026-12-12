@@ -5,7 +5,7 @@ on:
     types: [transcribe]
   workflow_dispatch:
     inputs:
-      file_id: { description: "Telegram file_id", required: true }
+      file_id: { description: "Telegram file_id", required: false }
       chat_id: { description: "Чат-источник", required: true }
 
 concurrency:
@@ -40,6 +40,7 @@ jobs:
         env:
           # Wartości z payloadu tylko przez env — nigdy w treść polecenia.
           FILE_ID: ${{ github.event.client_payload.file_id || inputs.file_id }}
+          AUDIO_URL: ${{ github.event.client_payload.audio_url }}
           FILE_NAME: ${{ github.event.client_payload.file_name || 'call' }}
           SOURCE_CHAT_ID: ${{ github.event.client_payload.chat_id || inputs.chat_id }}
           SOURCE_MESSAGE_ID: ${{ github.event.client_payload.message_id }}

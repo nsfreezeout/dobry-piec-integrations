@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Dobry Piec – karta z rozmowy",
-  "version": "1.1.0",
-  "description": "Karta klienta z rozmowy + wolne terminy w kalendarzu blisko rejonu klienta.",
+  "version": "1.2.0",
+  "description": "Karta klienta z rozmowy + wolne terminy w kalendarzu + przycisk transkrypcji nagrania z ERP.",
   "host_permissions": ["https://nominatim.openstreetmap.org/*"],
   "permissions": ["storage", "scripting", "activeTab", "alarms"],
   "optional_host_permissions": ["https://*/*", "http://*/*"],
