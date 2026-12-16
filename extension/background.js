@@ -2,7 +2,7 @@ import { fetchCards, usedSet, markUsed, settings } from "./common.js";
 
 // Co minutę: liczba nowych (niewykorzystanych) kart na ikonie.
 chrome.alarms.create("poll", { periodInMinutes: 1 });
-chrome.alarms.onAlarm.addListener(refreshBadge);
+chrome.alarms.onAlarm.addListener(() => { refreshBadge(); checkNotes(); });
 chrome.runtime.onStartup.addListener(() => { refreshBadge(); syncContentScripts(); });
 chrome.runtime.onInstalled.addListener(() => { refreshBadge(); syncContentScripts(); });
 chrome.storage.onChanged.addListener((ch) => { if (ch.erpOrigins || ch.autoSuggest) syncContentScripts(); });
@@ -117,3 +117,23 @@ function geocode(items) {
   queue = job.catch(() => {});
   return job;
 }
+
+// Notatki z Telegrama („/n tekst”) → powiadomienie w przeglądarce. Pierwsze uruchomienie tylko zapamiętuje istniejące.
+async function checkNotes() {
+  try {
+    const s = await settings();
+    if (!s.workerUrl || !s.readKey) return;
+    const r = await fetch(s.workerUrl.replace(/\/$/, "") + "/notes", { headers: { authorization: `Bearer ${s.readKey}` } });
+    if (!r.ok) return;
+    const { notes } = await r.json();
+    const st = await chrome.storage.local.get(["notesSeen", "notesInit"]);
+    const seen = new Set(st.notesSeen || []);
+    if (st.notesInit) {
+      for (const n of notes.filter((x) => !seen.has(x.key)).reverse())
+        chrome.notifications.create("note:" + n.key, { type: "basic", iconUrl: "icon.png", title: "Dobry Piec – заметка", message: n.text, requireInteraction: true, priority: 2 });
+    }
+    await chrome.storage.local.set({ notesInit: true, notesSeen: notes.map((x) => x.key).slice(0, 100) });
+  } catch {}
+}
+chrome.runtime.onStartup.addListener(checkNotes);
+chrome.runtime.onInstalled.addListener(checkNotes);

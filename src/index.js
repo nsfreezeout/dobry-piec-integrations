@@ -10,6 +10,7 @@ export default {
 
     if (pathname === "/cards" || pathname.startsWith("/cards/")) return cards(req, env, pathname);
     if (pathname === "/transcribe-url") return transcribeUrl(req, env);
+    if (pathname === "/notes") return notes(req, env);
     const parts = pathname.split("/").filter(Boolean);
     if (parts[0] === "mcp") return mcp(req, env, parts);
     if (parts[0] === "quotes" && parts[1]) return quotesApi(req, env, parts);
@@ -54,6 +55,18 @@ export default {
           message_id: msg.message_id,
         });
         await send(env, chatId, ok ? "Принял запись, обрабатываю (5–15 мин)." : "Ошибка запуска обработки. Проверьте GITHUB_DISPATCH_TOKEN.", msg.message_id);
+        return new Response("ok");
+      }
+      const nm = msg.text && /^\/(n|note|з|заметка)(@\w+)?(\s+|$)/i.exec(msg.text.trim());
+      if (nm) {
+        const text = msg.text.trim().slice(nm[0].length).trim();
+        if (!text) await send(env, chatId, "Напиши заметку после команды: /n текст");
+        else if (!env.CARDS) await send(env, chatId, "KV CARDS не подключён.");
+        else {
+          const now = Date.now();
+          await env.CARDS.put(`note:${String(9e12 - now).padStart(13, "0")}:${msg.message_id}`, JSON.stringify({ text: text.slice(0, 500), received: now }), { expirationTtl: 86400 * 7 });
+          await send(env, chatId, "📝 Заметка принята, появится уведомлением в браузере.", msg.message_id);
+        }
         return new Response("ok");
       }
       if (msg.text) await send(env, chatId, await handleCommand(msg.text.trim()));
@@ -177,4 +190,17 @@ async function transcribeUrl(req, env) {
   const ok = await dispatch(env, { audio_url: u.toString(), file_name: name, chat_id: chat });
   if (ok) await send(env, chat, `Принял запись из ERP (${name}), обрабатываю (5–15 мин).`);
   return json({ ok }, ok ? 200 : 502);
+}
+
+// ---- Notatki → powiadomienia w przeglądarce ----
+// Bot: „/n tekst” → KV note:*; GET /notes (Authorization: Bearer CARDS_READ_KEY) — wtyczka pokazuje powiadomienia.
+async function notes(req, env) {
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  if (req.method !== "GET") return json({ error: "method not allowed" }, 405);
+  if (!env.CARDS) return json({ error: "KV CARDS not bound" }, 500);
+  const auth = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!env.CARDS_READ_KEY || !same(auth, env.CARDS_READ_KEY)) return json({ error: "forbidden" }, 403);
+  const { keys } = await env.CARDS.list({ prefix: "note:", limit: 30 });
+  const items = (await Promise.all(keys.map(async (k) => { const v = await env.CARDS.get(k.name, "json"); return v && { ...v, key: k.name }; }))).filter(Boolean);
+  return json({ notes: items });
 }
