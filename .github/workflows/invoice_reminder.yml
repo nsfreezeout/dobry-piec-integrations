@@ -1,6 +1,7 @@
 name: invoice-reminder
 # Przypomnienie w grupie „Pieniądze/Dobry Piec”: co miesiąc 30. — wysłać fakturę Anthropic (Claude).
 # W lutym (brak 30.) przypomnienie przychodzi w ostatni dzień miesiąca.
+# Dodatkowo w ostatni dzień miesiąca: przypomnienie o fakturach Allegro.
 on:
   schedule:
     - cron: "0 8 28-31 * *"   # 08:00 UTC = 09:00 w Warszawie (zimą); wynik sprawdzany niżej
@@ -16,6 +17,7 @@ jobs:
         run: |
           day=$(TZ=Europe/Warsaw date +%-d)
           tomorrow=$(TZ=Europe/Warsaw date -d tomorrow +%-d)
+          if [ "$tomorrow" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "allegro=1" >> "$GITHUB_OUTPUT"; fi
           if [ "$day" = "30" ] || { [ "$tomorrow" = "1" ] && [ "$day" -lt 30 ]; } || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "send=1" >> "$GITHUB_OUTPUT"; fi
       - name: Send reminder
         if: steps.d.outputs.send == '1'
@@ -27,3 +29,12 @@ jobs:
           curl -fsS "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${REMINDER_CHAT_ID}" \
             --data-urlencode "text=Напоминание: отправить фактуру Anthropic за Claude (раз в месяц, 30-го)." > /dev/null
+      - name: Send Allegro reminder (last day of month)
+        if: steps.d.outputs.allegro == '1'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          REMINDER_CHAT_ID: "-1005915842846"
+        run: |
+          curl -fsS "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${REMINDER_CHAT_ID}" \
+            --data-urlencode "text=Напоминание: конец месяца — фактуры Allegro." > /dev/null
